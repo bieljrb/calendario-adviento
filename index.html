@@ -194,8 +194,9 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
     <h2 id="lTitle">Entrar</h2>
     <p class="lead" id="lLead">Con tu cuenta verás lo que eligen los demás y podrás dejar mensajes y fotos. Solo entran las personas con el código de invitación.</p>
     <form class="login" id="loginForm">
-      <input type="email" id="lEmail" placeholder="Tu correo" autocomplete="email" required>
-      <input type="password" id="lPass" placeholder="Contraseña (mínimo 6 caracteres)" autocomplete="current-password" minlength="6" required>
+      <input type="text" id="lUser" placeholder="Tu nombre" autocomplete="username" maxlength="40">
+      <input type="email" id="lEmail" placeholder="Tu correo" autocomplete="email" hidden>
+      <input type="password" id="lPass" placeholder="Contraseña" autocomplete="current-password">
       <div class="login" id="joinFields" hidden>
         <input type="text" id="lName" placeholder="Tu nombre (lo verán los demás)" autocomplete="given-name" maxlength="40">
         <input type="text" id="lCode" placeholder="Código de invitación" autocomplete="off" autocapitalize="characters">
@@ -205,7 +206,9 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
         <button class="btn primary" type="submit" id="lIn">Entrar</button>
         <button class="btn ghost" type="button" id="lUp">Es mi primera vez: crear cuenta</button>
       </div>
-      <p class="small" id="lSmall">La primera vez, pulsa «crear cuenta»: te pediremos tu nombre y el código que te han pasado.</p>
+      <p class="small" id="lSmall">La primera vez, pulsa «crear cuenta»: te pediremos tu correo, tu nombre y el código que te han pasado. Después entrarás solo con tu nombre y tu contraseña.</p>
+      <p class="small" id="lPwHint" hidden>La contraseña necesita al menos 8 caracteres, con letras y números.</p>
+      <button id="lByMail" type="button" style="all:unset;cursor:pointer;text-decoration:underline;font-size:14px;color:#4a5a78;padding:10px 0">Entrar con mi correo</button>
     </form>
   </div>
 </div>
@@ -574,40 +577,61 @@ $("revVeil").addEventListener("click", async e => {
   if (error) { toast(error.message); } else { toast(ok ? `Aprobada: aparecerá el ${fmtDate(data)}.` : "Propuesta rechazada."); }
   await loadPend(); await loadProps();
 });
-const ERR = m => /Invalid login/i.test(m) ? "Correo o contraseña incorrectos." : /already registered/i.test(m) ? "Ya hay una cuenta con ese correo. Pulsa Entrar." : /Password should be/i.test(m) ? "La contraseña debe tener al menos 6 caracteres." : /not confirmed/i.test(m) ? "Falta confirmar el correo." : "No ha funcionado: " + m;
+const ERR = m => /Invalid login/i.test(m) ? (byMail || mode !== "in" ? "Correo o contraseña incorrectos." : "Nombre o contraseña incorrectos.") : /already registered/i.test(m) ? "Ya hay una cuenta con ese correo. Pulsa Entrar." : /Password should|weak/i.test(m) ? "La contraseña es demasiado débil: usa al menos 8 caracteres, con letras y números." : /not confirmed/i.test(m) ? "Falta confirmar el correo." : "No ha funcionado: " + m;
 let mode = "in";
+let byMail = false;
 function setMode(m){
   mode = m;
-  const join = m === "join";
-  $("joinFields").hidden = m === "in";
-  $("lEmail").hidden = $("lPass").hidden = join;
-  $("lEmail").required = $("lPass").required = !join;
-  $("lUp").hidden = m !== "in";
-  $("lIn").textContent = m === "in" ? "Entrar" : m === "up" ? "Crear cuenta" : "Unirme";
-  $("lTitle").textContent = m === "in" ? "Entrar" : m === "up" ? "Crear cuenta" : "Código de invitación";
-  $("lSmall").hidden = m !== "in";
-  $("lPass").autocomplete = m === "up" ? "new-password" : "current-password";
+  const join = m === "join", up = m === "up", inn = m === "in";
+  $("joinFields").hidden = inn;
+  $("lUser").hidden = !inn || byMail;
+  $("lEmail").hidden = join || (inn && !byMail);
+  $("lPass").hidden = join;
+  $("lUp").hidden = !inn;
+  $("lByMail").hidden = !inn;
+  $("lByMail").textContent = byMail ? "Entrar con mi nombre" : "Entrar con mi correo";
+  $("lPwHint").hidden = !up;
+  $("lIn").textContent = inn ? "Entrar" : up ? "Crear cuenta" : "Unirme";
+  $("lTitle").textContent = inn ? "Entrar" : up ? "Crear cuenta" : "Código de invitación";
+  $("lSmall").hidden = !inn;
+  $("lPass").autocomplete = up ? "new-password" : "current-password";
+  $("lPass").placeholder = up ? "Contraseña nueva" : "Contraseña";
+  $("lName").placeholder = "Tu nombre (con él entrarás)";
 }
-function openLogin(m){ $("lErr").textContent = ""; setMode(m || "in"); $("loginVeil").classList.add("show"); setTimeout(() => (m === "join" ? $("lName") : $("lEmail")).focus(), 50); }
+function openLogin(m){ $("lErr").textContent = ""; setMode(m || "in"); $("loginVeil").classList.add("show"); setTimeout(() => (m === "join" ? $("lName") : byMail ? $("lEmail") : $("lUser")).focus(), 50); }
 function closeLogin(){ $("loginVeil").classList.remove("show"); }
 let joining = false;
 async function join(){
   const nombre = $("lName").value.trim(), codigo = $("lCode").value.trim();
   if (!nombre || !codigo) { $("lErr").textContent = "Escribe tu nombre y el código de invitación."; return false; }
   const { data, error } = await sb.rpc("unirse", { codigo, nombre });
-  if (error) { $("lErr").textContent = /completo/i.test(error.message) ? "El calendario está completo: ya no caben más personas. Habla con quien te invitó." : ERR(error.message); return false; }
+  if (error) { $("lErr").textContent = /nombre ya lo usa/i.test(error.message) ? error.message + "." : /completo/i.test(error.message) ? "El calendario está completo: ya no caben más personas. Habla con quien te invitó." : ERR(error.message); return false; }
   if (!data) { $("lErr").textContent = "Ese código no es correcto. Pídeselo otra vez a quien te invitó."; return false; }
   return true;
 }
+const strong = p => p.length >= 8 && /[A-Za-zÀ-ÿ]/.test(p) && /\d/.test(p);
 async function doAuth(){
   $("lErr").textContent = "Un momento…";
   if (mode === "join") {
     if (await join()) { closeLogin(); me = null; const { data } = await sb.auth.getSession(); await setSession(data.session); toast("¡Bienvenido!"); }
     return;
   }
-  const email = $("lEmail").value.trim().toLowerCase(), password = $("lPass").value;
-  if (!email || password.length < 6) { $("lErr").textContent = "Escribe tu correo y una contraseña de al menos 6 caracteres."; return; }
-  if (mode === "up" && (!$("lName").value.trim() || !$("lCode").value.trim())) { $("lErr").textContent = "Escribe tu nombre y el código de invitación."; return; }
+  const password = $("lPass").value;
+  let email = $("lEmail").value.trim().toLowerCase();
+  if (mode === "in") {
+    if (!byMail) {
+      const nombre = $("lUser").value.trim();
+      if (!nombre || !password) { $("lErr").textContent = "Escribe tu nombre y tu contraseña."; return; }
+      const { data, error } = await sb.rpc("correo_para_entrar", { nombre, clave: password });
+      if (error) { $("lErr").textContent = ERR(error.message); return; }
+      if (!data) { $("lErr").textContent = "Nombre o contraseña incorrectos."; return; }
+      email = data;
+    } else if (!email || !password) { $("lErr").textContent = "Escribe tu correo y tu contraseña."; return; }
+  } else {
+    if (!email) { $("lErr").textContent = "Escribe tu correo."; return; }
+    if (!strong(password)) { $("lErr").textContent = "La contraseña necesita al menos 8 caracteres, con letras y números."; return; }
+    if (!$("lName").value.trim() || !$("lCode").value.trim()) { $("lErr").textContent = "Escribe tu nombre y el código de invitación."; return; }
+  }
   joining = mode === "up";
   const { data, error } = mode === "up" ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
   if (error) { joining = false; $("lErr").textContent = ERR(error.message); return; }
@@ -619,8 +643,9 @@ async function doAuth(){
   }
   closeLogin(); toast("¡Bienvenido!");
 }
+$("lByMail").addEventListener("click", () => { byMail = !byMail; $("lErr").textContent = ""; setMode("in"); (byMail ? $("lEmail") : $("lUser")).focus(); });
 $("loginForm").addEventListener("submit", e => { e.preventDefault(); doAuth(); });
-$("lUp").addEventListener("click", () => { $("lErr").textContent = ""; setMode("up"); $("lName").focus(); });
+$("lUp").addEventListener("click", () => { $("lErr").textContent = ""; setMode("up"); $("lEmail").focus(); });
 $("lClose").addEventListener("click", closeLogin);
 $("loginVeil").addEventListener("click", e => { if (e.target === $("loginVeil")) closeLogin(); });
 $("account").addEventListener("click", async e => {
