@@ -124,6 +124,12 @@ label.nl{display:block;margin-top:14px;font-weight:700;color:#6d5d4b;font-size:1
 .rev{background:#fffbf2;border:2px solid var(--paper2);border-radius:14px;padding:12px 14px}
 .rev p{margin:0 0 4px}.rev .meta{font-size:14px;color:#4a5a78}
 .rev .actions{margin-top:8px}.rev .btn{min-height:44px;flex:1 1 120px}
+.amsec h3{font:400 22px/1.1 "DM Serif Display",Georgia,serif;margin:18px 0 8px}
+.amrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#fffbf2;border:2px solid var(--paper2);border-radius:12px;padding:8px 12px;margin-bottom:8px}
+.amrow b{flex:1 1 140px}.amrow .meta{color:#4a5a78;font-size:14px}
+.amrow button{all:unset;cursor:pointer;min-height:40px;padding:0 14px;border-radius:10px;font-weight:700;background:var(--paper2)}
+.amrow button.ok{background:var(--ink);color:#fff}
+.amrow button:focus-visible{outline:3px solid var(--gold)}
 .err{color:#8a1f12;font-weight:700;margin:0;min-height:1.4em}
 .small{font-size:14px;color:#4a5a78;margin:6px 0 0}
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
@@ -165,7 +171,7 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
   <div id="banner"></div>
   <div class="grid" id="grid"></div>
   <p class="hint" id="hint">Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.</p>
-  <section class="feed" id="feed" hidden><h2>Lo que van haciendo los demás</h2><ul id="feedList"></ul></section>
+  <section class="feed" id="feed" hidden><h2 id="feedTitle">Lo que van haciendo los demás</h2><ul id="feedList"></ul></section>
   <footer>Hecho con cariño para vosotros · <button id="reset" type="button">Borrar mis respuestas</button></footer>
 </main>
 
@@ -244,6 +250,18 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
     <h2 id="rTitle">Propuestas pendientes</h2>
     <p class="lead">Solo aparecen en el calendario las que apruebes. Rechazar una la borra.</p>
     <ul class="opts" id="revList"></ul>
+  </div>
+</div>
+<div class="veil" id="amVeil" role="dialog" aria-modal="true" aria-labelledby="aTitle">
+  <div class="card">
+    <button class="x" id="aClose" type="button" aria-label="Cerrar">×</button>
+    <h2 id="aTitle">Amigos</h2>
+    <p class="lead">Si conectas con alguien, os veréis lo que guardáis cada día. Se puede quitar cuando quieras.</p>
+    <form class="login" id="amForm">
+      <input type="text" id="amName" placeholder="Nombre con el que entra esa persona" maxlength="40" autocomplete="off">
+      <div class="actions" style="margin-top:0"><button class="btn primary" type="submit" id="amSend">Enviar solicitud</button></div>
+    </form>
+    <div id="amList"></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -403,7 +421,7 @@ $("doneBtn").addEventListener("click", async () => {
 });
 $("close").addEventListener("click", closeDay);
 $("veil").addEventListener("click", e => { if (e.target === $("veil")) closeDay(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("loginVeil").classList.contains("show")) closeLogin(); else if ($("propVeil").classList.contains("show")) closeProp(); else if ($("revVeil").classList.contains("show")) closeRev(); else if (cur) closeDay(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("loginVeil").classList.contains("show")) closeLogin(); else if ($("propVeil").classList.contains("show")) closeProp(); else if ($("revVeil").classList.contains("show")) closeRev(); else if ($("amVeil").classList.contains("show")) closeAm(); else if (cur) closeDay(); } });
 
 $("reset").addEventListener("click", () => {
   const b = $("reset");
@@ -414,7 +432,8 @@ $("reset").addEventListener("click", () => {
 // ---------- Cuentas y familia (Supabase) ----------
 const CFG = window.ADVIENTO_CONFIG || {};
 let sb = null, me = null, member = false, entries = [];
-const social = () => !!(member && me && (me.admin || me.grupo));
+let friends = [], friendsIn = 0;
+const social = () => !!(member && me && (me.admin || me.grupo || friends.some(f => f.tipo === "amigo")));
 const urls = {};
 function others(d){ return social() ? entries.filter(e => e.dia === d && e.user_id !== me.id) : []; }
 const actText = e => e.actividad != null && PLAN[e.dia] && PLAN[e.dia][e.actividad] ? PLAN[e.dia][e.actividad].t : "";
@@ -447,15 +466,16 @@ async function renderFamily(){
   if (!social() || cur == null) { box.hidden = true; return; }
   const d = cur, list = others(d);
   box.hidden = false;
-  box.innerHTML = `<h3>Los demás, este día</h3>` + (list.length ? `<ul>${list.map(e => postHTML(e)).join("")}</ul>` : `<p class="empty">Todavía nadie más ha guardado nada este día.</p>`);
+  box.innerHTML = `<h3>${me.admin ? "Los demás" : "Tus amigos"}, este día</h3>` + (list.length ? `<ul>${list.map(e => postHTML(e)).join("")}</ul>` : `<p class="empty">Todavía nadie más ha guardado nada este día.</p>`);
   await signUrls(list.map(e => e.foto));
-  if (cur === d && list.some(e => e.foto)) box.innerHTML = `<h3>Los demás, este día</h3><ul>${list.map(e => postHTML(e)).join("")}</ul>`;
+  if (cur === d && list.some(e => e.foto)) box.innerHTML = `<h3>${me.admin ? "Los demás" : "Tus amigos"}, este día</h3><ul>${list.map(e => postHTML(e)).join("")}</ul>`;
 }
 async function renderFeed(){
   const f = $("feed");
   if (!social()) { f.hidden = true; return; }
   const list = entries.filter(e => e.user_id !== me.id && (e.hecho || e.mensaje || e.foto)).slice(0, 12);
   f.hidden = false;
+  $("feedTitle").textContent = me.admin ? "Lo que van haciendo los demás" : "Lo que van haciendo tus amigos";
   const draw = () => $("feedList").innerHTML = list.length ? list.map(e => postHTML(e, true)).join("") : `<li class="post"><p>Aquí aparecerá lo que vayan guardando los demás.</p></li>`;
   draw(); await signUrls(list.map(e => e.foto)); draw();
 }
@@ -477,19 +497,19 @@ function renderAccount(){
   if (!sb) { a.innerHTML = ""; return; }
   if (!me) a.innerHTML = `<span>¿Tienes invitación?</span><button class="pill" type="button" id="loginBtn">Entrar</button>`;
   else if (!member) a.innerHTML = `<span class="warn">Te falta el código de invitación.</span><button class="pill" type="button" id="joinBtn">Poner el código</button><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
-  else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill" type="button" id="propBtn">Proponer actividad</button>${me.admin ? `<button class="pill ghost" type="button" id="revBtn">Revisar propuestas${pend ? ` (${pend})` : ""}</button>` : ""}<button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
-  $("hint").textContent = member && me.admin ? "Cada puerta se abre a partir de su día. Como organizador, ves lo que guarda todo el mundo; cada persona solo ve lo suyo." : member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos son privados: solo los ves tú y quien organiza el calendario." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
+  else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill" type="button" id="amBtn">Amigos${friendsIn ? ` (${friendsIn})` : ""}</button><button class="pill" type="button" id="propBtn">Proponer actividad</button>${me.admin ? `<button class="pill ghost" type="button" id="revBtn">Revisar propuestas${pend ? ` (${pend})` : ""}</button>` : ""}<button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
+  $("hint").textContent = member && me.admin ? "Cada puerta se abre a partir de su día. Como organizador, ves lo que guarda todo el mundo; cada persona ve lo suyo y lo de sus amigos." : member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos son privados: solo los ves tú, tus amigos y quien organiza el calendario." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
 }
 function renderAll(){ renderAccount(); renderGrid(); renderFeed(); if (cur != null) { renderFamily(); renderPhoto(); } }
 async function setSession(s){
-  if (!s) { me = null; member = false; entries = []; renderAll(); return; }
+  if (!s) { me = null; member = false; entries = []; friends = []; friendsIn = 0; renderAll(); return; }
   if (me && me.id === s.user.id) return;
   let { data, error } = await sb.from("miembros").select("nombre, admin, grupo").maybeSingle();
   if (error) ({ data } = await sb.from("miembros").select("nombre").maybeSingle());
   member = !!data;
   me = { id: s.user.id, nombre: data ? data.nombre : s.user.email, admin: !!(data && data.admin), grupo: data && data.grupo || null };
   if (member) {
-    await loadProps(); if (me.admin) loadPend();
+    await loadProps(); if (me.admin) loadPend(); await loadFriends();
     const { data: rows } = await sb.from("entradas").select("*").order("updated_at", { ascending: false });
     entries = rows || [];
     const mine = new Set();
@@ -579,6 +599,47 @@ $("revVeil").addEventListener("click", async e => {
   if (error) { toast(error.message); } else { toast(ok ? `Aprobada: aparecerá el ${fmtDate(data)}.` : "Propuesta rechazada."); }
   await loadPend(); await loadProps();
 });
+async function loadFriends(){
+  if (!sb || !member) { friends = []; friendsIn = 0; return; }
+  const { data, error } = await sb.rpc("mis_amigos");
+  if (error) { console.warn(error); return; }
+  friends = data || []; friendsIn = friends.filter(f => f.tipo === "recibida").length;
+}
+async function reloadEntries(){
+  const { data: rows } = await sb.from("entradas").select("*").order("updated_at", { ascending: false });
+  entries = rows || []; renderAll();
+}
+function drawAm(){
+  const sec = (t, list, btns) => list.length ? `<div class="amsec"><h3>${t}</h3>${list.map(f => `<div class="amrow"><b>${esc(f.nombre)}</b>${btns(f)}</div>`).join("")}</div>` : "";
+  const rec = friends.filter(f => f.tipo === "recibida"), am = friends.filter(f => f.tipo === "amigo"), env = friends.filter(f => f.tipo === "enviada");
+  $("amList").innerHTML =
+    sec("Te quieren añadir", rec, f => `<span><button class="ok" type="button" data-a="si" data-id="${+f.id}">Aceptar</button> <button type="button" data-a="no" data-id="${+f.id}">Rechazar</button></span>`) +
+    sec("Tus amigos", am, f => `<button type="button" data-a="quitar" data-id="${+f.id}">Quitar</button>`) +
+    sec("Solicitudes enviadas", env, f => `<span class="meta">Pendiente</span><button type="button" data-a="quitar" data-id="${+f.id}">Cancelar</button>`) ||
+    '<p class="small">Todavía no tienes amigos conectados. Escribe arriba el nombre con el que entra alguien.</p>';
+}
+async function openAm(){ $("amName").value = ""; drawAm(); $("amVeil").classList.add("show"); setTimeout(() => $("amName").focus(), 50); await loadFriends(); drawAm(); renderAccount(); }
+function closeAm(){ $("amVeil").classList.remove("show"); }
+$("aClose").addEventListener("click", closeAm);
+$("amForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const nombre = $("amName").value.trim(); if (!nombre) return;
+  $("amSend").disabled = true;
+  const { error } = await sb.rpc("pedir_amistad", { nombre });
+  $("amSend").disabled = false;
+  if (error) { toast(error.message); return; }
+  $("amName").value = ""; toast("Solicitud enviada.");
+  await loadFriends(); drawAm(); await reloadEntries();
+});
+$("amVeil").addEventListener("click", async e => {
+  if (e.target === $("amVeil")) return closeAm();
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  b.disabled = true;
+  const id = +b.dataset.id, a = b.dataset.a;
+  const { error } = a === "quitar" ? await sb.rpc("quitar_amistad", { cid: id }) : await sb.rpc("responder_amistad", { cid: id, aceptar: a === "si" });
+  if (error) toast(error.message); else toast(a === "si" ? "¡Ahora sois amigos!" : a === "no" ? "Solicitud rechazada." : "Hecho.");
+  await loadFriends(); drawAm(); await reloadEntries();
+});
 const ERR = m => /Demasiados intentos|completo|nombre ya lo usa/i.test(m) ? m + "." : /Invalid login/i.test(m) ? (byMail || mode !== "in" ? "Correo o contraseña incorrectos." : "Nombre o contraseña incorrectos.") : /already registered/i.test(m) ? "Ya hay una cuenta con ese correo. Pulsa Entrar." : /Password should|weak/i.test(m) ? "La contraseña es demasiado débil: usa al menos 8 caracteres, con una minúscula, una mayúscula, un número y un símbolo." : /not confirmed/i.test(m) ? "Falta confirmar el correo." : "No ha funcionado: " + m;
 let mode = "in";
 let byMail = false;
@@ -654,6 +715,7 @@ $("account").addEventListener("click", async e => {
   if (e.target.id === "loginBtn") openLogin();
   if (e.target.id === "joinBtn") openLogin("join");
   if (e.target.id === "propBtn") openProp();
+  if (e.target.id === "amBtn") openAm();
   if (e.target.id === "revBtn") openRev();
   if (e.target.id === "logoutBtn") { await sb.auth.signOut(); toast("Has salido."); }
 });

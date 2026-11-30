@@ -21,7 +21,8 @@ Con Supabase cada persona invitada tiene su cuenta, ve lo que eligen los demás 
 6. Opcional: `supabase-limite.sql` limita el calendario a 50 personas (cámbialo en el archivo).
 7. `supabase-nombre.sql`: nombres únicos y entrada con nombre y contraseña (la web solo obtiene el correo si la contraseña es correcta).
 8. `supabase-seguridad.sql`: límite de intentos, máximo de fotos por persona y permisos cerrados. Ejecútalo el último.
-9. Rellena `config.js` con la Project URL y la anon public key (Project Settings → API).
+9. `supabase-amigos.sql`: solicitudes de amistad; los amigos aceptados se ven lo que guardan.
+10. Rellena `config.js` con la Project URL y la anon public key (Project Settings → API).
 
 Los datos no están en este repositorio: solo las personas que entraron con el código (tabla `miembros`) pueden leerlos; el código vive en una tabla privada de Supabase, no aquí, y las fotos están en un bucket privado con enlaces que caducan en una hora.
 

@@ -11,7 +11,8 @@ Estado a 1 de diciembre de 2026. Este documento no contiene contraseñas, el có
 **Con cuenta** (hace falta el código de invitación):
 - Elegir actividad, escribir una nota y subir una foto, todo con un solo botón «Guardar».
 - Lo guardado se sincroniza entre dispositivos.
-- Cada persona solo ve lo suyo. El organizador (admin) ve lo de todos. Si en `miembros` se da el mismo `grupo` a varias personas, se ven entre ellas.
+- Cada persona solo ve lo suyo y lo de sus amigos. El organizador (admin) ve lo de todos.
+- «Amigos»: se envía una solicitud por el nombre con el que entra la otra persona; si la acepta, las dos ven las entradas y fotos de la otra. Se puede quitar en cualquier momento. Enviar una solicitud a un nombre que no existe responde igual, así que no sirve para averiguar quién está dentro. Máximo 20 solicitudes sin responder y 30 al día por persona. (La columna `grupo` de `miembros` sigue funcionando si algún día se quiere usar.)
 - «Proponer actividad»: texto, día opcional y tiempo aproximado. Queda pendiente hasta que el admin la aprueba. Entra en un día que aún no se haya abierto y sustituye a la actividad de duración parecida. Nadie más sabe quién la propuso.
 - El admin tiene un botón «Revisar propuestas» con Aprobar o Rechazar.
 
@@ -45,17 +46,19 @@ Estado a 1 de diciembre de 2026. Este documento no contiene contraseñas, el có
 6. `supabase-limite.sql`: máximo de 50 personas.
 7. `supabase-nombre.sql`: nombres únicos y `correo_para_entrar()`.
 8. `supabase-seguridad.sql`: límite de intentos, máximo de fotos, nombre puesto por el servidor y permisos de funciones cerrados.
+9. `supabase-amigos.sql`: tabla `conexiones` y funciones `pedir_amistad()`, `mis_amigos()`, `responder_amistad()` y `quitar_amistad()`; amplía `puede_ver()` con los amigos aceptados.
 
-Todos se pueden volver a ejecutar sin romper nada. El 8 vuelve a definir funciones de los anteriores, así que, si se repite alguno de los anteriores, hay que repetir también el 8.
+Todos se pueden volver a ejecutar sin romper nada. El 8 y el 9 vuelven a definir funciones de los anteriores, así que, si se repite alguno de los anteriores, hay que repetir también el 8 y el 9 después, en ese orden.
 
 ### Base de datos (esquema `public`, RLS activado en todas las tablas)
 
 | Tabla | Contenido | Quién lee | Quién escribe |
 |---|---|---|---|
 | `miembros` | correo, nombre, user_id, admin, grupo | cada uno su fila | solo mediante `unirse()` |
-| `entradas` | día, actividad, hecho, mensaje, foto | uno mismo, el admin y su grupo | cada uno lo suyo, solo días ya abiertos |
+| `entradas` | día, actividad, hecho, mensaje, foto | uno mismo, sus amigos aceptados y el admin | cada uno lo suyo, solo días ya abiertos |
 | `propuestas` | texto, día, hueco, minutos, aprobada | quien la hizo y el admin (las aprobadas se leen sin autor mediante función) | solo mediante `proponer()` y `revisar_propuesta()` |
 | `ajustes` | código de invitación | nadie desde la web | solo desde el panel de Supabase |
+| `conexiones` | solicitudes y amistades | nadie directamente; cada uno ve las suyas mediante `mis_amigos()` | solo mediante las funciones de amigos |
 | `intentos` | registro de intentos fallidos | nadie desde la web | solo las funciones |
 
 **Funciones `security definer`.** Todas fijan `search_path`. Sin sesión solo se puede llamar a `correo_para_entrar()`. El resto exige sesión y, salvo `unirse()`, ser miembro.
@@ -86,7 +89,7 @@ Todos se pueden volver a ejecutar sin romper nada. El 8 vuelve a definir funcion
 ## 5. Revisión de seguridad y riesgos que quedan
 
 Comprobado:
-- Las reglas se probaron en una copia local de Postgres con tres usuarios: admin, invitada y alguien sin código. Cada uno ve solo lo que debe. Sin código no se lee ni se escribe nada, y una invitada no puede hacerse admin, leer el código ni aprobar propuestas.
+- Las reglas se probaron en una copia local de Postgres con tres usuarios: admin, invitada y alguien sin código. Cada uno ve solo lo que debe, y los amigos se ven solo tras aceptar y dejan de verse al quitarse. Sin código no se lee ni se escribe nada, y una invitada no puede hacerse admin, leer el código ni aprobar propuestas.
 - Todo lo que escriben los usuarios (nombres, notas, propuestas) se muestra como texto, nunca como HTML, así que no se puede inyectar código en la página.
 - La web declara una política de contenido (CSP) que solo permite hablar con el propio proyecto de Supabase.
 - El nombre que aparece en cada entrada lo pone el servidor: nadie puede firmar como otra persona.
@@ -110,6 +113,6 @@ No existe una web imposible de hackear. Esta tiene muy poca superficie: no hay s
 - **Invitar a alguien:** pasarle el enlace y el código.
 - **Cambiar el código:** volver a ejecutar la línea `insert … on conflict` de `supabase-invitacion.sql` con el nuevo código.
 - **Echar a alguien:** borrar su fila en `miembros`, o su usuario en Authentication → Users.
-- **Hacer grupos:** dar el mismo texto en la columna `grupo` de `miembros`.
+- **Conexiones:** cada persona gestiona sus amigos desde el botón «Amigos». Si hace falta, puedes borrar una fila en la tabla `conexiones`.
 - **Moderar propuestas:** usar el botón «Revisar propuestas» de la web.
 - **Editar las actividades base:** cambiar `actividades.js` en GitHub. No cambies los textos de un día que ya esté abierto.
