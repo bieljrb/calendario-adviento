@@ -84,8 +84,6 @@ h1{font:400 clamp(34px,6.4vw,56px)/1.05 "DM Serif Display",Georgia,serif;margin:
 .btn.primary:hover{background:var(--red2)}
 .btn.primary[disabled]{background:#cdbfa8;cursor:default}
 .btn.ghost{background:var(--paper2);color:var(--ink)}
-.done-msg{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#ffe9b8;color:#5a3a06;font-weight:700;display:none}
-.done-msg.show{display:block}
 textarea{width:100%;margin-top:10px;font:16px/1.4 "Lora",serif;padding:10px 12px;border-radius:12px;border:2px solid var(--paper2);background:#fff;color:var(--ink);resize:vertical;min-height:64px}
 textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
 label.nl{display:block;margin-top:14px;font-weight:700;color:#6d5d4b;font-size:14px}
@@ -172,9 +170,8 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
       <img id="photoPrev" alt="Tu foto de hoy" hidden>
       <button class="btn ghost" id="photoDel" type="button" hidden>Quitar foto</button>
     </div>
-    <p class="done-msg" id="doneMsg"></p>
     <div class="actions">
-      <button class="btn primary" id="doneBtn" type="button" disabled>¡Hecho!</button>
+      <button class="btn primary" id="doneBtn" type="button" disabled>Guardar</button>
     </div>
     <div class="family" id="family" hidden></div>
   </div>
@@ -281,21 +278,25 @@ function openDay(d){
   $("dTitle").textContent = "Día " + d;
   $("dWhen").textContent = fmtDate(d).replace(/^./, c => c.toUpperCase());
   $("opts").innerHTML = PLAN[d].map((a, i) => `<li><button class="opt" type="button" data-i="${i}" aria-pressed="${s.pick === i}"><span class="check"></span><span class="txt">${esc(a.t)}</span></button></li>`).join("");
-  $("note").value = s.note || "";
+  draft = { pick: s.pick, note: s.note || "", blob: null, url: null, removeFoto: false };
+  $("note").value = draft.note;
   updateCard(); renderFamily(); renderPhoto();
   $("veil").classList.add("show");
   document.body.style.overflow = "hidden";
   setTimeout(() => $("opts").querySelector(".opt").focus(), 50);
 }
+let draft = null, saving = false;
+const dirty = () => { const s = state[cur]; return draft.pick !== s.pick || draft.note !== (s.note || "") || !!draft.blob || draft.removeFoto; };
 function updateCard(){
-  const s = state[cur];
-  $("opts").querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.i === s.pick)));
-  $("doneBtn").disabled = s.pick == null;
-  $("doneBtn").textContent = s.done ? "Deshacer «hecho»" : "¡Hecho!";
-  $("doneMsg").textContent = s.done ? "Precioso. Has encendido una luz más de la guirnalda." : "";
-  $("doneMsg").classList.toggle("show", !!s.done);
+  const s = state[cur], ch = dirty();
+  $("opts").querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.i === draft.pick)));
+  $("doneBtn").disabled = saving || draft.pick == null || (s.done && !ch);
+  $("doneBtn").textContent = saving ? "Guardando…" : !s.done ? "Guardar" : ch ? "Guardar cambios" : "Guardado ✓";
 }
 function closeDay(){
+  if (draft && draft.url) URL.revokeObjectURL(draft.url);
+  if (draft && dirty() && !saving) toast("No has guardado los últimos cambios.");
+  draft = null;
   $("veil").classList.remove("show"); document.body.style.overflow = "";
   const d = cur; cur = null; renderGrid();
   const el = document.querySelector(`.inside[data-d="${d}"]`); if (el) el.focus(); else if (lastFocus) lastFocus.focus();
@@ -317,12 +318,31 @@ $("grid").addEventListener("click", e => {
 $("grid").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("inside")) { e.preventDefault(); openDay(+e.target.dataset.d); } });
 $("opts").addEventListener("click", e => {
   const b = e.target.closest(".opt"); if (!b) return;
-  const s = state[cur], i = +b.dataset.i;
-  if (s.pick !== i) { s.pick = i; s.done = false; }
-  save(); updateCard(); renderProgress(); push(cur);
+  draft.pick = +b.dataset.i; updateCard();
 });
-$("doneBtn").addEventListener("click", () => { const s = state[cur]; s.done = !s.done; save(); updateCard(); renderProgress(); push(cur); if (s.done) burst(); });
-$("note").addEventListener("input", e => { state[cur].note = e.target.value; save(); push(cur, 900); });
+$("note").addEventListener("input", e => { draft.note = e.target.value; updateCard(); });
+$("doneBtn").addEventListener("click", async () => {
+  const d = cur, s = state[d], first = !s.done;
+  saving = true; updateCard();
+  try {
+    let foto = s.foto;
+    if (draft.blob && sb && member) {
+      const ext = draft.blob.type === "image/png" ? "png" : draft.blob.type === "image/webp" ? "webp" : "jpg";
+      const path = `${me.id}/dia${d}-${Date.now()}.${ext}`;
+      const { error } = await sb.storage.from("fotos").upload(path, draft.blob, { contentType: draft.blob.type || "image/jpeg" });
+      if (error) throw error;
+      if (foto) sb.storage.from("fotos").remove([foto]);
+      foto = path;
+    } else if (draft.removeFoto && foto && sb) { sb.storage.from("fotos").remove([foto]); foto = undefined; }
+    Object.assign(s, { pick: draft.pick, note: draft.note, done: true, foto });
+    save();
+    if (sb && member) { const ok = await push(d); if (!ok) throw new Error("no se ha podido guardar en la nube"); }
+    if (draft.url) URL.revokeObjectURL(draft.url);
+    Object.assign(draft, { blob: null, url: null, removeFoto: false });
+    toast("Guardado"); renderProgress(); renderPhoto(); if (first) burst();
+  } catch (err) { console.warn(err); toast("No se ha podido guardar: " + (err.message || err)); }
+  saving = false; if (draft) updateCard();
+});
 $("close").addEventListener("click", closeDay);
 $("veil").addEventListener("click", e => { if (e.target === $("veil")) closeDay(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("loginVeil").classList.contains("show")) closeLogin(); else if (cur) closeDay(); } });
@@ -340,16 +360,16 @@ const urls = {};
 function others(d){ return me ? entries.filter(e => e.dia === d && e.user_id !== me.id) : []; }
 const actText = e => e.actividad != null && PLAN[e.dia] && PLAN[e.dia][e.actividad] ? PLAN[e.dia][e.actividad].t : "";
 const timers = {};
-function push(d, wait){
-  if (!sb || !member) return;
-  clearTimeout(timers[d]);
-  timers[d] = setTimeout(async () => {
+async function push(d){
+  if (!sb || !member) return false;
+  {
     const s = state[d] || {};
     const row = { user_id: me.id, nombre: me.nombre, dia: d, actividad: s.pick ?? null, hecho: !!s.done, mensaje: s.note || null, foto: s.foto || null, updated_at: new Date().toISOString() };
     const { data, error } = await sb.from("entradas").upsert(row, { onConflict: "user_id,dia" }).select().single();
-    if (error) { toast("No se ha podido guardar en la nube. Vuelve a intentarlo."); console.warn(error); return; }
+    if (error) { console.warn(error); return false; }
     entries = entries.filter(e => !(e.user_id === me.id && e.dia === d)); entries.unshift(data); renderFeed();
-  }, wait || 0);
+    return true;
+  }
 }
 async function signUrls(paths){
   const need = [...new Set(paths.filter(p => p && !urls[p]))];
@@ -386,10 +406,12 @@ async function renderPhoto(){
   $("photoLbl").hidden = !member; $("photoLogin").hidden = member;
   $("photoLogin").textContent = me ? "Pon el código para añadir fotos" : "Entra para añadir una foto";
   if (!member) { $("photoDel").hidden = $("photoPrev").hidden = true; return; }
-  if (cur == null) return;
-  const p = (state[cur] || {}).foto;
+  if (cur == null || !draft) return;
+  if (draft.url) { $("photoPrev").src = draft.url; $("photoPrev").hidden = false; $("photoDel").hidden = false; $("photoLbl").firstChild.textContent = "Cambiar foto"; return; }
+  const p = draft.removeFoto ? null : (state[cur] || {}).foto;
   $("photoDel").hidden = !p; $("photoPrev").hidden = true;
-  if (p) { await signUrls([p]); if (urls[p]) { $("photoPrev").src = urls[p]; $("photoPrev").hidden = false; } }
+  $("photoLbl").firstChild.textContent = p ? "Cambiar foto" : "Añadir una foto";
+  if (p) { await signUrls([p]); if (urls[p] && draft && !draft.url) { $("photoPrev").src = urls[p]; $("photoPrev").hidden = false; } }
 }
 function renderAccount(){
   const a = $("account");
@@ -426,23 +448,22 @@ async function resizeImage(file){
 $("photoIn").addEventListener("change", async e => {
   const file = e.target.files[0]; e.target.value = "";
   if (!file || !member || cur == null) return;
-  const d = cur, s = state[d];
-  toast("Subiendo la foto…");
-  try {
-    let blob;
-    try { blob = await resizeImage(file); } catch (e) { blob = null; }
-    if (!blob) { if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast("Este formato de foto no se puede usar. Prueba con una JPG o PNG."); return; } blob = file; }
-    if (blob.size > 5242880) { toast("La foto es demasiado grande (máximo 5 MB)."); return; }
-    const ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
-    const path = `${me.id}/dia${d}-${Date.now()}.${ext}`;
-    const { error } = await sb.storage.from("fotos").upload(path, blob, { contentType: blob.type || "image/jpeg" });
-    if (error) throw error;
-    if (s.foto) sb.storage.from("fotos").remove([s.foto]);
-    s.foto = path; save(); push(d); toast("¡Foto guardada!"); renderPhoto();
-  } catch (err) { console.warn(err); toast("No se ha podido subir la foto: " + (err.message || err)); }
+  let blob;
+  try { blob = await resizeImage(file); } catch (e) { blob = null; }
+  if (!blob) { if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast("Este formato de foto no se puede usar. Prueba con una JPG o PNG."); return; } blob = file; }
+  if (blob.size > 5242880) { toast("La foto es demasiado grande (máximo 5 MB)."); return; }
+  if (!draft) return;
+  if (draft.url) URL.revokeObjectURL(draft.url);
+  draft.blob = blob; draft.url = URL.createObjectURL(blob); draft.removeFoto = false;
+  renderPhoto(); updateCard();
 });
 $("photoLogin").addEventListener("click", () => openLogin(me ? "join" : "in"));
-$("photoDel").addEventListener("click", () => { const s = state[cur]; if (!s || !s.foto) return; sb.storage.from("fotos").remove([s.foto]); s.foto = undefined; save(); push(cur); renderPhoto(); });
+$("photoDel").addEventListener("click", () => {
+  if (!draft) return;
+  if (draft.url) { URL.revokeObjectURL(draft.url); draft.url = null; draft.blob = null; }
+  else draft.removeFoto = true;
+  $("photoPrev").hidden = true; renderPhoto(); updateCard();
+});
 const ERR = m => /Invalid login/i.test(m) ? "Correo o contraseña incorrectos." : /already registered/i.test(m) ? "Ya hay una cuenta con ese correo. Pulsa Entrar." : /Password should be/i.test(m) ? "La contraseña debe tener al menos 6 caracteres." : /not confirmed/i.test(m) ? "Falta confirmar el correo." : "No ha funcionado: " + m;
 let mode = "in";
 function setMode(m){
