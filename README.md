@@ -17,6 +17,7 @@ Con Supabase cada persona invitada tiene su cuenta, ve lo que eligen los demás 
 2. En Authentication → Sign In / Providers → Email, desactiva «Confirm email». El correo gratuito de Supabase solo llega al equipo del proyecto; la lista `miembros` es la que decide quién entra.
 3. Ejecuta `supabase-invitacion.sql` con tu propio código de invitación y pásaselo a la familia. Al crear su cuenta, cada persona escribe su nombre y el código. Si el código cambia, quien ya está dentro sigue dentro; para echar a alguien, borra su fila en `miembros`.
 4. Ejecuta `supabase-privacidad.sql` poniendo tu correo como admin. Cada persona solo ve lo suyo; el admin lo ve todo. Si das el mismo valor en la columna `grupo` de `miembros` a varias personas, se verán entre ellas.
-5. Rellena `config.js` con la Project URL y la anon public key (Project Settings → API).
+5. Ejecuta `supabase-propuestas.sql` para que cada persona pueda proponer actividades. Se colocan en días aún cerrados y nadie ve quién las propuso salvo el admin (Table Editor → `propuestas`; desmarca `aprobada` para retirar una).
+6. Rellena `config.js` con la Project URL y la anon public key (Project Settings → API).
 
 Los datos no están en este repositorio: solo las personas que entraron con el código (tabla `miembros`) pueden leerlos; el código vive en una tabla privada de Supabase, no aquí, y las fotos están en un bucket privado con enlaces que caducan en una hora.

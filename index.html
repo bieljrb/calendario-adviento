@@ -114,6 +114,8 @@ label.nl{display:block;margin-top:14px;font-weight:700;color:#6d5d4b;font-size:1
 .login{display:grid;gap:10px;margin-top:6px}
 .login input{font:16px "Lora",serif;padding:12px;border-radius:12px;border:2px solid var(--paper2);background:#fff;color:var(--ink)}
 .login input:focus{outline:3px solid var(--gold);outline-offset:1px}
+.sel{font:16px "Lora",serif;padding:12px;border-radius:12px;border:2px solid var(--paper2);background:#fff;color:var(--ink);min-height:48px}
+.sel:focus{outline:3px solid var(--gold);outline-offset:1px}
 .err{color:#8a1f12;font-weight:700;margin:0;min-height:1.4em}
 .small{font-size:14px;color:#4a5a78;margin:6px 0 0}
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
@@ -194,6 +196,30 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
         <button class="btn ghost" type="button" id="lUp">Es mi primera vez: crear cuenta</button>
       </div>
       <p class="small" id="lSmall">La primera vez, pulsa «crear cuenta»: te pediremos tu nombre y el código que te han pasado.</p>
+    </form>
+  </div>
+</div>
+<div class="veil" id="propVeil" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="card">
+    <button class="x" id="pClose" type="button" aria-label="Cerrar">×</button>
+    <h2 id="pTitle">Proponer una actividad</h2>
+    <p class="lead">Tu idea entrará en el calendario de todos, en un día que aún no se haya abierto. Nadie sabrá que es tuya.</p>
+    <form class="login" id="propForm">
+      <label class="nl" for="pText" style="margin-top:0">La actividad</label>
+      <textarea id="pText" maxlength="200" required placeholder="Por ejemplo: escribe una carta a tu yo de dentro de un año."></textarea>
+      <label class="nl" for="pDay">¿Qué día? (opcional)</label>
+      <select id="pDay" class="sel"></select>
+      <label class="nl" for="pTime">Tiempo aproximado que le dedicarías</label>
+      <select id="pTime" class="sel">
+        <option value="5">Un momento</option>
+        <option value="15">Un rato corto</option>
+        <option value="30" selected>Media horita</option>
+        <option value="60">Alrededor de una hora</option>
+        <option value="120">Más de una hora</option>
+      </select>
+      <p class="small" style="margin-top:0">Solo sirve para colocarla bien; en el calendario no se muestra.</p>
+      <p class="err" id="pErr" role="alert"></p>
+      <div class="actions" style="margin-top:0"><button class="btn primary" type="submit" id="pSend">Proponer</button></div>
     </form>
   </div>
 </div>
@@ -345,7 +371,7 @@ $("doneBtn").addEventListener("click", async () => {
 });
 $("close").addEventListener("click", closeDay);
 $("veil").addEventListener("click", e => { if (e.target === $("veil")) closeDay(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("loginVeil").classList.contains("show")) closeLogin(); else if (cur) closeDay(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("loginVeil").classList.contains("show")) closeLogin(); else if ($("propVeil").classList.contains("show")) closeProp(); else if (cur) closeDay(); } });
 
 $("reset").addEventListener("click", () => {
   const b = $("reset");
@@ -419,7 +445,7 @@ function renderAccount(){
   if (!sb) { a.innerHTML = ""; return; }
   if (!me) a.innerHTML = `<span>¿Tienes invitación?</span><button class="pill" type="button" id="loginBtn">Entrar</button>`;
   else if (!member) a.innerHTML = `<span class="warn">Te falta el código de invitación.</span><button class="pill" type="button" id="joinBtn">Poner el código</button><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
-  else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
+  else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill" type="button" id="propBtn">Proponer actividad</button><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
   $("hint").textContent = member && me.admin ? "Cada puerta se abre a partir de su día. Como organizador, ves lo que guarda todo el mundo; cada persona solo ve lo suyo." : member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos son privados: solo los ves tú y quien organiza el calendario." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
 }
 function renderAll(){ renderAccount(); renderGrid(); renderFeed(); if (cur != null) { renderFamily(); renderPhoto(); } }
@@ -431,6 +457,7 @@ async function setSession(s){
   member = !!data;
   me = { id: s.user.id, nombre: data ? data.nombre : s.user.email, admin: !!(data && data.admin), grupo: data && data.grupo || null };
   if (member) {
+    await loadProps();
     const { data: rows } = await sb.from("entradas").select("*").order("updated_at", { ascending: false });
     entries = rows || [];
     const mine = new Set();
@@ -465,6 +492,35 @@ $("photoDel").addEventListener("click", () => {
   if (draft.url) { URL.revokeObjectURL(draft.url); draft.url = null; draft.blob = null; }
   else draft.removeFoto = true;
   $("photoPrev").hidden = true; renderPhoto(); updateCard();
+});
+const BASE = JSON.parse(JSON.stringify(PLAN));
+async function loadProps(){
+  const { data, error } = await sb.rpc("actividades_propuestas");
+  if (error) { console.warn(error); return; }
+  for (let d = 1; d <= 24; d++) PLAN[d] = BASE[d].map(a => ({ ...a }));
+  (data || []).forEach(r => { if (PLAN[r.dia] && r.hueco >= 0 && r.hueco < 5 && typeof r.texto === "string") PLAN[r.dia][r.hueco] = { t: r.texto, m: r.minutos, tier: r.hueco, prop: true }; });
+}
+const todayNum = () => today.getFullYear() === YEAR && today.getMonth() === 11 ? today.getDate() : (today < openDate(1) ? 0 : 25);
+function openProp(){
+  const t = todayNum();
+  let opts = '<option value="">Cualquier día, que sea sorpresa</option>';
+  for (let d = t + 1; d <= 24; d++) opts += `<option value="${d}">${fmtDate(d)}</option>`;
+  $("pDay").innerHTML = opts; $("pErr").textContent = ""; $("pText").value = "";
+  $("propVeil").classList.add("show"); setTimeout(() => $("pText").focus(), 50);
+}
+function closeProp(){ $("propVeil").classList.remove("show"); }
+$("pClose").addEventListener("click", closeProp);
+$("propVeil").addEventListener("click", e => { if (e.target === $("propVeil")) closeProp(); });
+$("propForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const texto = $("pText").value.trim(), dia = $("pDay").value ? +$("pDay").value : null, minutos = +$("pTime").value;
+  if (texto.length < 3) { $("pErr").textContent = "Escribe la actividad."; return; }
+  $("pSend").disabled = true; $("pErr").textContent = "Un momento…";
+  const { data, error } = await sb.rpc("proponer", { texto, dia, minutos });
+  $("pSend").disabled = false;
+  if (error) { $("pErr").textContent = error.message; return; }
+  closeProp(); await loadProps();
+  toast(dia ? `¡Gracias! Aparecerá el ${fmtDate(data)}.` : "¡Gracias! Aparecerá algún día de estos.");
 });
 const ERR = m => /Invalid login/i.test(m) ? "Correo o contraseña incorrectos." : /already registered/i.test(m) ? "Ya hay una cuenta con ese correo. Pulsa Entrar." : /Password should be/i.test(m) ? "La contraseña debe tener al menos 6 caracteres." : /not confirmed/i.test(m) ? "Falta confirmar el correo." : "No ha funcionado: " + m;
 let mode = "in";
@@ -518,6 +574,7 @@ $("loginVeil").addEventListener("click", e => { if (e.target === $("loginVeil"))
 $("account").addEventListener("click", async e => {
   if (e.target.id === "loginBtn") openLogin();
   if (e.target.id === "joinBtn") openLogin("join");
+  if (e.target.id === "propBtn") openProp();
   if (e.target.id === "logoutBtn") { await sb.auth.signOut(); toast("Has salido."); }
 });
 if (CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase) {
