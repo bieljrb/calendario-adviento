@@ -207,7 +207,7 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
         <button class="btn ghost" type="button" id="lUp">Es mi primera vez: crear cuenta</button>
       </div>
       <p class="small" id="lSmall">La primera vez, pulsa «crear cuenta»: te pediremos tu correo, tu nombre y el código que te han pasado. Después entrarás solo con tu nombre y tu contraseña.</p>
-      <p class="small" id="lPwHint" hidden>La contraseña necesita al menos 8 caracteres, con letras y números.</p>
+      <p class="small" id="lPwHint" hidden>La contraseña necesita al menos 8 caracteres, con una minúscula, una mayúscula, un número y un símbolo (por ejemplo: Nieve-2026).</p>
       <button id="lByMail" type="button" style="all:unset;cursor:pointer;text-decoration:underline;font-size:14px;color:#4a5a78;padding:10px 0">Entrar con mi correo</button>
     </form>
   </div>
@@ -577,7 +577,7 @@ $("revVeil").addEventListener("click", async e => {
   if (error) { toast(error.message); } else { toast(ok ? `Aprobada: aparecerá el ${fmtDate(data)}.` : "Propuesta rechazada."); }
   await loadPend(); await loadProps();
 });
-const ERR = m => /Invalid login/i.test(m) ? (byMail || mode !== "in" ? "Correo o contraseña incorrectos." : "Nombre o contraseña incorrectos.") : /already registered/i.test(m) ? "Ya hay una cuenta con ese correo. Pulsa Entrar." : /Password should|weak/i.test(m) ? "La contraseña es demasiado débil: usa al menos 8 caracteres, con letras y números." : /not confirmed/i.test(m) ? "Falta confirmar el correo." : "No ha funcionado: " + m;
+const ERR = m => /Invalid login/i.test(m) ? (byMail || mode !== "in" ? "Correo o contraseña incorrectos." : "Nombre o contraseña incorrectos.") : /already registered/i.test(m) ? "Ya hay una cuenta con ese correo. Pulsa Entrar." : /Password should|weak/i.test(m) ? "La contraseña es demasiado débil: usa al menos 8 caracteres, con una minúscula, una mayúscula, un número y un símbolo." : /not confirmed/i.test(m) ? "Falta confirmar el correo." : "No ha funcionado: " + m;
 let mode = "in";
 let byMail = false;
 function setMode(m){
@@ -609,7 +609,7 @@ async function join(){
   if (!data) { $("lErr").textContent = "Ese código no es correcto. Pídeselo otra vez a quien te invitó."; return false; }
   return true;
 }
-const strong = p => p.length >= 8 && /[A-Za-zÀ-ÿ]/.test(p) && /\d/.test(p);
+const strong = p => p.length >= 8 && /[a-z]/.test(p) && /[A-Z]/.test(p) && /\d/.test(p) && /[^A-Za-z0-9]/.test(p);
 async function doAuth(){
   $("lErr").textContent = "Un momento…";
   if (mode === "join") {
@@ -629,7 +629,7 @@ async function doAuth(){
     } else if (!email || !password) { $("lErr").textContent = "Escribe tu correo y tu contraseña."; return; }
   } else {
     if (!email) { $("lErr").textContent = "Escribe tu correo."; return; }
-    if (!strong(password)) { $("lErr").textContent = "La contraseña necesita al menos 8 caracteres, con letras y números."; return; }
+    if (!strong(password)) { $("lErr").textContent = "La contraseña necesita al menos 8 caracteres, con una minúscula, una mayúscula, un número y un símbolo (por ejemplo: Nieve-2026)."; return; }
     if (!$("lName").value.trim() || !$("lCode").value.trim()) { $("lErr").textContent = "Escribe tu nombre y el código de invitación."; return; }
   }
   joining = mode === "up";
