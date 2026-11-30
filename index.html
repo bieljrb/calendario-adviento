@@ -151,8 +151,8 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
   <div id="banner"></div>
   <div class="grid" id="grid"></div>
   <p class="hint" id="hint">Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.</p>
-  <section class="feed" id="feed" hidden><h2>Lo último de la familia</h2><ul id="feedList"></ul></section>
-  <footer>Hecho con cariño para la familia · <button id="reset" type="button">Borrar mis respuestas</button></footer>
+  <section class="feed" id="feed" hidden><h2>Lo último de los nuestros</h2><ul id="feedList"></ul></section>
+  <footer>Hecho con cariño para vosotros · <button id="reset" type="button">Borrar mis respuestas</button></footer>
 </main>
 
 <div class="veil" id="veil" role="dialog" aria-modal="true" aria-labelledby="dTitle">
@@ -185,7 +185,7 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
       <input type="email" id="lEmail" placeholder="Tu correo" autocomplete="email" required>
       <input type="password" id="lPass" placeholder="Contraseña (mínimo 6 caracteres)" autocomplete="current-password" minlength="6" required>
       <div class="login" id="joinFields" hidden>
-        <input type="text" id="lName" placeholder="Tu nombre (lo verá la familia)" autocomplete="given-name" maxlength="40">
+        <input type="text" id="lName" placeholder="Tu nombre (lo verán los demás)" autocomplete="given-name" maxlength="40">
         <input type="text" id="lCode" placeholder="Código de invitación" autocomplete="off" autocapitalize="characters">
       </div>
       <p class="err" id="lErr" role="alert"></p>
@@ -193,7 +193,7 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
         <button class="btn primary" type="submit" id="lIn">Entrar</button>
         <button class="btn ghost" type="button" id="lUp">Es mi primera vez: crear cuenta</button>
       </div>
-      <p class="small" id="lSmall">La primera vez, pulsa «crear cuenta»: te pediremos tu nombre y el código que te ha pasado la familia.</p>
+      <p class="small" id="lSmall">La primera vez, pulsa «crear cuenta»: te pediremos tu nombre y el código que te han pasado.</p>
     </form>
   </div>
 </div>
@@ -248,7 +248,7 @@ function renderGrid(){
     const inner = s.done ? STAR + '<div class="st">¡Hecho!</div>' : chosen ? GIFT + '<div class="st">Elegido</div>' : GIFT + '<div class="st">Ver planes</div>';
     const fam = others(d).length;
     return `<div class="cell${BIG.has(d) ? " big" : ""}${opened ? " open" : ""}${isToday(d) ? " today" : ""}" data-d="${d}">
-      <div class="inside" data-d="${d}" role="button" tabindex="${opened ? 0 : -1}" aria-label="Día ${d}"><div><div class="n">${d}</div>${inner}${fam ? `<div class="fam">+${fam} de la familia</div>` : ""}</div></div>
+      <div class="inside" data-d="${d}" role="button" tabindex="${opened ? 0 : -1}" aria-label="Día ${d}"><div><div class="n">${d}</div>${inner}${fam ? `<div class="fam">+${fam} más</div>` : ""}</div></div>
       <button class="door${open ? "" : " locked"}" data-d="${d}" type="button" aria-label="Día ${d}${open ? "" : ", todavía cerrado"}"><span class="n">${d}</span><span class="knob"></span>${isToday(d) ? '<span class="d">¡Hoy!</span>' : ""}</button>
     </div>`;
   }).join("");
@@ -388,16 +388,16 @@ async function renderFamily(){
   if (!member || cur == null) { box.hidden = true; return; }
   const d = cur, list = others(d);
   box.hidden = false;
-  box.innerHTML = `<h3>La familia, este día</h3>` + (list.length ? `<ul>${list.map(e => postHTML(e)).join("")}</ul>` : `<p class="empty">Todavía nadie más ha abierto este día. ¡Sé el primero!</p>`);
+  box.innerHTML = `<h3>Los nuestros, este día</h3>` + (list.length ? `<ul>${list.map(e => postHTML(e)).join("")}</ul>` : `<p class="empty">Todavía nadie más ha abierto este día. ¡Sé el primero!</p>`);
   await signUrls(list.map(e => e.foto));
-  if (cur === d && list.some(e => e.foto)) box.innerHTML = `<h3>La familia, este día</h3><ul>${list.map(e => postHTML(e)).join("")}</ul>`;
+  if (cur === d && list.some(e => e.foto)) box.innerHTML = `<h3>Los nuestros, este día</h3><ul>${list.map(e => postHTML(e)).join("")}</ul>`;
 }
 async function renderFeed(){
   const f = $("feed");
   if (!member) { f.hidden = true; return; }
   const list = entries.filter(e => e.hecho || e.mensaje || e.foto).slice(0, 12);
   f.hidden = false;
-  const draw = () => $("feedList").innerHTML = list.length ? list.map(e => postHTML(e, true)).join("") : `<li class="post"><p>Aquí aparecerá lo que vaya haciendo la familia.</p></li>`;
+  const draw = () => $("feedList").innerHTML = list.length ? list.map(e => postHTML(e, true)).join("") : `<li class="post"><p>Aquí aparecerá lo que vayamos haciendo todos.</p></li>`;
   draw(); await signUrls(list.map(e => e.foto)); draw();
 }
 async function renderPhoto(){
@@ -416,10 +416,10 @@ async function renderPhoto(){
 function renderAccount(){
   const a = $("account");
   if (!sb) { a.innerHTML = ""; return; }
-  if (!me) a.innerHTML = `<span>¿Eres de la familia?</span><button class="pill" type="button" id="loginBtn">Entrar</button>`;
+  if (!me) a.innerHTML = `<span>¿Tienes invitación?</span><button class="pill" type="button" id="loginBtn">Entrar</button>`;
   else if (!member) a.innerHTML = `<span class="warn">Te falta el código de invitación.</span><button class="pill" type="button" id="joinBtn">Poner el código</button><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
   else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
-  $("hint").textContent = member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos solo los ve la familia." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
+  $("hint").textContent = member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos solo los ven las personas invitadas." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
 }
 function renderAll(){ renderAccount(); renderGrid(); renderFeed(); if (cur != null) { renderFamily(); renderPhoto(); } }
 async function setSession(s){
@@ -492,7 +492,7 @@ async function join(){
 async function doAuth(){
   $("lErr").textContent = "Un momento…";
   if (mode === "join") {
-    if (await join()) { closeLogin(); me = null; const { data } = await sb.auth.getSession(); await setSession(data.session); toast("¡Bienvenido a la familia!"); }
+    if (await join()) { closeLogin(); me = null; const { data } = await sb.auth.getSession(); await setSession(data.session); toast("¡Bienvenido!"); }
     return;
   }
   const email = $("lEmail").value.trim().toLowerCase(), password = $("lPass").value;
