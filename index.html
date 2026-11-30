@@ -119,6 +119,9 @@ label.nl{display:block;margin-top:14px;font-weight:700;color:#6d5d4b;font-size:1
 .login input:focus{outline:3px solid var(--gold);outline-offset:1px}
 .sel{font:16px "Lora",serif;padding:12px;border-radius:12px;border:2px solid var(--paper2);background:#fff;color:var(--ink);min-height:48px}
 .sel:focus{outline:3px solid var(--gold);outline-offset:1px}
+.rev{background:#fffbf2;border:2px solid var(--paper2);border-radius:14px;padding:12px 14px}
+.rev p{margin:0 0 4px}.rev .meta{font-size:14px;color:#4a5a78}
+.rev .actions{margin-top:8px}.rev .btn{min-height:44px;flex:1 1 120px}
 .err{color:#8a1f12;font-weight:700;margin:0;min-height:1.4em}
 .small{font-size:14px;color:#4a5a78;margin:6px 0 0}
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
@@ -210,7 +213,7 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
   <div class="card">
     <button class="x" id="pClose" type="button" aria-label="Cerrar">×</button>
     <h2 id="pTitle">Proponer una actividad</h2>
-    <p class="lead">Tu idea entrará en el calendario de todos, en un día que aún no se haya abierto. Nadie sabrá que es tuya.</p>
+    <p class="lead">Si se aprueba, tu idea entrará en el calendario de todos, en un día que aún no se haya abierto. Nadie más sabrá que es tuya.</p>
     <form class="login" id="propForm">
       <label class="nl" for="pText" style="margin-top:0">La actividad</label>
       <textarea id="pText" maxlength="200" required placeholder="Por ejemplo: escribe una carta a tu yo de dentro de un año."></textarea>
@@ -228,6 +231,14 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
       <p class="err" id="pErr" role="alert"></p>
       <div class="actions" style="margin-top:0"><button class="btn primary" type="submit" id="pSend">Proponer</button></div>
     </form>
+  </div>
+</div>
+<div class="veil" id="revVeil" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+  <div class="card">
+    <button class="x" id="rClose" type="button" aria-label="Cerrar">×</button>
+    <h2 id="rTitle">Propuestas pendientes</h2>
+    <p class="lead">Solo aparecen en el calendario las que apruebes. Rechazar una la borra.</p>
+    <ul class="opts" id="revList"></ul>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -387,7 +398,7 @@ $("doneBtn").addEventListener("click", async () => {
 });
 $("close").addEventListener("click", closeDay);
 $("veil").addEventListener("click", e => { if (e.target === $("veil")) closeDay(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("loginVeil").classList.contains("show")) closeLogin(); else if ($("propVeil").classList.contains("show")) closeProp(); else if (cur) closeDay(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("loginVeil").classList.contains("show")) closeLogin(); else if ($("propVeil").classList.contains("show")) closeProp(); else if ($("revVeil").classList.contains("show")) closeRev(); else if (cur) closeDay(); } });
 
 $("reset").addEventListener("click", () => {
   const b = $("reset");
@@ -461,7 +472,7 @@ function renderAccount(){
   if (!sb) { a.innerHTML = ""; return; }
   if (!me) a.innerHTML = `<span>¿Tienes invitación?</span><button class="pill" type="button" id="loginBtn">Entrar</button>`;
   else if (!member) a.innerHTML = `<span class="warn">Te falta el código de invitación.</span><button class="pill" type="button" id="joinBtn">Poner el código</button><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
-  else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill" type="button" id="propBtn">Proponer actividad</button><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
+  else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill" type="button" id="propBtn">Proponer actividad</button>${me.admin ? `<button class="pill ghost" type="button" id="revBtn">Revisar propuestas${pend ? ` (${pend})` : ""}</button>` : ""}<button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
   $("hint").textContent = member && me.admin ? "Cada puerta se abre a partir de su día. Como organizador, ves lo que guarda todo el mundo; cada persona solo ve lo suyo." : member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos son privados: solo los ves tú y quien organiza el calendario." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
 }
 function renderAll(){ renderAccount(); renderGrid(); renderFeed(); if (cur != null) { renderFamily(); renderPhoto(); } }
@@ -473,7 +484,7 @@ async function setSession(s){
   member = !!data;
   me = { id: s.user.id, nombre: data ? data.nombre : s.user.email, admin: !!(data && data.admin), grupo: data && data.grupo || null };
   if (member) {
-    await loadProps();
+    await loadProps(); if (me.admin) loadPend();
     const { data: rows } = await sb.from("entradas").select("*").order("updated_at", { ascending: false });
     entries = rows || [];
     const mine = new Set();
@@ -536,7 +547,32 @@ $("propForm").addEventListener("submit", async e => {
   $("pSend").disabled = false;
   if (error) { $("pErr").textContent = error.message; return; }
   closeProp(); await loadProps();
-  toast(dia ? `¡Gracias! Aparecerá el ${fmtDate(data)}.` : "¡Gracias! Aparecerá algún día de estos.");
+  toast("Gracias, tu propuesta está pendiente de revisión.");
+  if (me.admin) loadPend();
+});
+let pend = 0, pendList = [];
+async function loadPend(){
+  if (!sb || !me || !me.admin) return;
+  const { data, error } = await sb.rpc("propuestas_pendientes");
+  if (error) { console.warn(error); return; }
+  pendList = data || []; pend = pendList.length; renderAccount();
+  if ($("revVeil").classList.contains("show")) drawRev();
+}
+const MINS = m => m <= 7 ? "un momento" : m <= 15 ? "un rato corto" : m <= 30 ? "media horita" : m <= 60 ? "una hora" : "más de una hora";
+function drawRev(){
+  $("revList").innerHTML = pendList.length ? pendList.map(p => `<li class="rev"><p>${esc(p.texto)}</p><p class="meta">De ${esc(p.autor)} · ${p.dia_pedido ? "pidió el día " + (+p.dia_pedido) : "sin día, irá el " + (+p.dia)} · ${MINS(+p.minutos)}</p><div class="actions"><button class="btn primary" type="button" data-ok="1" data-id="${+p.id}">Aprobar</button><button class="btn ghost" type="button" data-ok="0" data-id="${+p.id}">Rechazar</button></div></li>`).join("") : '<li class="rev"><p>No hay propuestas pendientes.</p></li>';
+}
+function openRev(){ drawRev(); $("revVeil").classList.add("show"); loadPend(); }
+function closeRev(){ $("revVeil").classList.remove("show"); }
+$("rClose").addEventListener("click", closeRev);
+$("revVeil").addEventListener("click", async e => {
+  if (e.target === $("revVeil")) return closeRev();
+  const b = e.target.closest("button[data-id]"); if (!b) return;
+  const ok = b.dataset.ok === "1";
+  b.closest(".rev").querySelectorAll("button").forEach(x => x.disabled = true);
+  const { data, error } = await sb.rpc("revisar_propuesta", { pid: +b.dataset.id, aprobar: ok });
+  if (error) { toast(error.message); } else { toast(ok ? `Aprobada: aparecerá el ${fmtDate(data)}.` : "Propuesta rechazada."); }
+  await loadPend(); await loadProps();
 });
 const ERR = m => /Invalid login/i.test(m) ? "Correo o contraseña incorrectos." : /already registered/i.test(m) ? "Ya hay una cuenta con ese correo. Pulsa Entrar." : /Password should be/i.test(m) ? "La contraseña debe tener al menos 6 caracteres." : /not confirmed/i.test(m) ? "Falta confirmar el correo." : "No ha funcionado: " + m;
 let mode = "in";
@@ -591,6 +627,7 @@ $("account").addEventListener("click", async e => {
   if (e.target.id === "loginBtn") openLogin();
   if (e.target.id === "joinBtn") openLogin("join");
   if (e.target.id === "propBtn") openProp();
+  if (e.target.id === "revBtn") openRev();
   if (e.target.id === "logoutBtn") { await sb.auth.signOut(); toast("Has salido."); }
 });
 if (CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase) {
