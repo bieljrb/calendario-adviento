@@ -264,6 +264,14 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
     <div id="amList"></div>
   </div>
 </div>
+<div class="veil" id="blVeil" role="dialog" aria-modal="true" aria-labelledby="bTitle">
+  <div class="card">
+    <button class="x" id="bClose" type="button" aria-label="Cerrar">×</button>
+    <h2 id="bTitle">Cuentas bloqueadas</h2>
+    <p class="lead">Tras 5 intentos fallidos en una hora, el acceso por nombre (o el código de invitación) se bloquea una hora. Aquí ves los fallos de la última hora y puedes desbloquear.</p>
+    <div id="blList"></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="actividades.js"></script>
@@ -421,7 +429,7 @@ $("doneBtn").addEventListener("click", async () => {
 });
 $("close").addEventListener("click", closeDay);
 $("veil").addEventListener("click", e => { if (e.target === $("veil")) closeDay(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("loginVeil").classList.contains("show")) closeLogin(); else if ($("propVeil").classList.contains("show")) closeProp(); else if ($("revVeil").classList.contains("show")) closeRev(); else if ($("amVeil").classList.contains("show")) closeAm(); else if (cur) closeDay(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("loginVeil").classList.contains("show")) closeLogin(); else if ($("propVeil").classList.contains("show")) closeProp(); else if ($("revVeil").classList.contains("show")) closeRev(); else if ($("amVeil").classList.contains("show")) closeAm(); else if ($("blVeil").classList.contains("show")) closeBl(); else if (cur) closeDay(); } });
 
 $("reset").addEventListener("click", () => {
   const b = $("reset");
@@ -497,7 +505,7 @@ function renderAccount(){
   if (!sb) { a.innerHTML = ""; return; }
   if (!me) a.innerHTML = `<span>¿Tienes invitación?</span><button class="pill" type="button" id="loginBtn">Entrar</button>`;
   else if (!member) a.innerHTML = `<span class="warn">Te falta el código de invitación.</span><button class="pill" type="button" id="joinBtn">Poner el código</button><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
-  else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill" type="button" id="amBtn">Amigos${friendsIn ? ` (${friendsIn})` : ""}</button><button class="pill" type="button" id="propBtn">Proponer actividad</button>${me.admin ? `<button class="pill ghost" type="button" id="revBtn">Revisar propuestas${pend ? ` (${pend})` : ""}</button>` : ""}<button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
+  else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill" type="button" id="amBtn">Amigos${friendsIn ? ` (${friendsIn})` : ""}</button><button class="pill" type="button" id="propBtn">Proponer actividad</button>${me.admin ? `<button class="pill ghost" type="button" id="blBtn">Bloqueos${blocked ? ` (${blocked})` : ""}</button>` : ""}${me.admin ? `<button class="pill ghost" type="button" id="revBtn">Revisar propuestas${pend ? ` (${pend})` : ""}</button>` : ""}<button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
   $("hint").textContent = member && me.admin ? "Cada puerta se abre a partir de su día. Como organizador, ves lo que guarda todo el mundo; cada persona ve lo suyo y lo de sus amigos." : member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos son privados: solo los ves tú, tus amigos y quien organiza el calendario." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
 }
 function renderAll(){ renderAccount(); renderGrid(); renderFeed(); if (cur != null) { renderFamily(); renderPhoto(); } }
@@ -509,7 +517,7 @@ async function setSession(s){
   member = !!data;
   me = { id: s.user.id, nombre: data ? data.nombre : s.user.email, admin: !!(data && data.admin), grupo: data && data.grupo || null };
   if (member) {
-    await loadProps(); if (me.admin) loadPend(); await loadFriends();
+    await loadProps(); if (me.admin) { loadPend(); loadBl(); } await loadFriends();
     const { data: rows } = await sb.from("entradas").select("*").order("updated_at", { ascending: false });
     entries = rows || [];
     const mine = new Set();
@@ -598,6 +606,29 @@ $("revVeil").addEventListener("click", async e => {
   const { data, error } = await sb.rpc("revisar_propuesta", { pid: +b.dataset.id, aprobar: ok });
   if (error) { toast(error.message); } else { toast(ok ? `Aprobada: aparecerá el ${fmtDate(data)}.` : "Propuesta rechazada."); }
   await loadPend(); await loadProps();
+});
+let blocked = 0, blList = [];
+async function loadBl(){
+  if (!sb || !me || !me.admin) return;
+  const { data, error } = await sb.rpc("bloqueos");
+  if (error) { console.warn(error); return; }
+  blList = data || []; blocked = blList.filter(b => b.bloqueado).length; renderAccount();
+}
+const hhmm = t => new Date(t).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+function drawBl(){
+  $("blList").innerHTML = blList.length ? blList.map((b, i) => `<div class="amrow"><b>${esc(b.quien)}</b><span class="meta">${b.tipo === "entrar" ? "contraseña" : "código"} · ${+b.intentos} fallo${+b.intentos === 1 ? "" : "s"}${b.bloqueado ? " · bloqueado hasta las " + hhmm(b.hasta) : ""}</span><button type="button" class="${b.bloqueado ? "ok" : ""}" data-i="${i}">Desbloquear</button></div>`).join("") : '<p class="small">No hay intentos fallidos en la última hora.</p>';
+}
+async function openBl(){ drawBl(); $("blVeil").classList.add("show"); await loadBl(); drawBl(); }
+function closeBl(){ $("blVeil").classList.remove("show"); }
+$("bClose").addEventListener("click", closeBl);
+$("blVeil").addEventListener("click", async e => {
+  if (e.target === $("blVeil")) return closeBl();
+  const b = e.target.closest("button[data-i]"); if (!b) return;
+  const x = blList[+b.dataset.i]; if (!x) return;
+  b.disabled = true;
+  const { error } = await sb.rpc("desbloquear", { tipo: x.tipo, clave: x.clave });
+  toast(error ? error.message : "Desbloqueado.");
+  await loadBl(); drawBl();
 });
 async function loadFriends(){
   if (!sb || !member) { friends = []; friendsIn = 0; return; }
@@ -716,6 +747,7 @@ $("account").addEventListener("click", async e => {
   if (e.target.id === "joinBtn") openLogin("join");
   if (e.target.id === "propBtn") openProp();
   if (e.target.id === "amBtn") openAm();
+  if (e.target.id === "blBtn") openBl();
   if (e.target.id === "revBtn") openRev();
   if (e.target.id === "logoutBtn") { await sb.auth.signOut(); toast("Has salido."); }
 });

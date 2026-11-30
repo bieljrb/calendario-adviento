@@ -48,6 +48,8 @@ Estado a 1 de diciembre de 2026. Este documento no contiene contraseñas, el có
 8. `supabase-seguridad.sql`: límite de intentos, máximo de fotos, nombre puesto por el servidor y permisos de funciones cerrados.
 9. `supabase-amigos.sql`: tabla `conexiones` y funciones `pedir_amistad()`, `mis_amigos()`, `responder_amistad()` y `quitar_amistad()`; amplía `puede_ver()` con los amigos aceptados.
 
+10. `supabase-bloqueos.sql`: funciones de admin `bloqueos()` y `desbloquear()`.
+
 Todos se pueden volver a ejecutar sin romper nada. El 8 y el 9 vuelven a definir funciones de los anteriores, así que, si se repite alguno de los anteriores, hay que repetir también el 8 y el 9 después, en ese orden.
 
 ### Base de datos (esquema `public`, RLS activado en todas las tablas)
@@ -99,7 +101,7 @@ Riesgos que quedan y cómo se mitigan:
 | Riesgo | Probabilidad | Mitigación / qué hacer |
 |---|---|---|
 | El código de invitación se filtra (alguien lo reenvía) | Media | Cámbialo cuando quieras con `supabase-invitacion.sql` y borra de `miembros` a quien no conozcas. Aunque entre alguien, solo ve lo suyo |
-| Adivinar contraseñas por nombre | Baja | Como mucho 8 fallos por nombre cada 15 minutos, y contraseñas fuertes. Un atacante insistente podría bloquear el acceso por nombre de una persona durante 15 minutos; puede entrar con su correo |
+| Adivinar contraseñas por nombre | Baja | Como mucho 5 fallos por nombre cada hora (y 5 códigos fallidos por cuenta), y contraseñas fuertes. Alguien con mala intención podría bloquear a propósito el acceso por nombre de otra persona; esa persona puede entrar con su correo, y el admin puede desbloquearla desde «Bloqueos» |
 | Crear muchas cuentas sin código (spam de registros) | Baja | No pueden ver ni escribir nada. Supabase limita los registros por IP. Si pasa, borra esas cuentas en Authentication → Users |
 | Alguien se registra con el correo de otra persona (no se confirma el correo) | Baja | Solo quien tenga el código, y no ve datos de nadie más. Para evitarlo del todo habría que activar la confirmación por correo con un SMTP propio |
 | Llenar el almacenamiento con fotos | Baja | 30 fotos de 5 MB como máximo por persona y 50 personas. El plan Free tiene 1 GB |
@@ -110,6 +112,7 @@ Riesgos que quedan y cómo se mitigan:
 No existe una web imposible de hackear. Esta tiene muy poca superficie: no hay servidor propio, los datos están protegidos por reglas en la base de datos y no por la web, y lo único público es el código y las actividades. Para unas 50 personas de confianza, el riesgo es bajo.
 
 ## 6. Tareas habituales del admin
+- **Desbloquear a alguien:** botón «Bloqueos» de la web y «Desbloquear». También desde Table Editor → `intentos`: borra las filas con su nombre en minúsculas (tipo `entrar`) o con su id de cuenta (tipo `codigo`).
 - **Invitar a alguien:** pasarle el enlace y el código.
 - **Cambiar el código:** volver a ejecutar la línea `insert … on conflict` de `supabase-invitacion.sql` con el nuevo código.
 - **Echar a alguien:** borrar su fila en `miembros`, o su usuario en Authentication → Users.

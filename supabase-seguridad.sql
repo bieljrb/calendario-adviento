@@ -15,15 +15,15 @@ create index if not exists intentos_busqueda on public.intentos (tipo, clave, en
 alter table public.intentos enable row level security;
 revoke all on public.intentos from anon, authenticated;
 
--- Entrar con nombre: máximo 8 fallos por nombre cada 15 minutos (y 200 en total)
+-- Entrar con nombre: máximo 5 fallos por nombre cada hora (y 200 en total)
 create or replace function public.correo_para_entrar(nombre text, clave text) returns text
 language plpgsql security definer set search_path = public, extensions as $$
 declare r record; n text := lower(btrim(correo_para_entrar.nombre));
 begin
   delete from public.intentos where en < now() - interval '1 day';
-  if (select count(*) from public.intentos where tipo = 'entrar' and intentos.clave = n and en > now() - interval '15 minutes') >= 8
-     or (select count(*) from public.intentos where tipo = 'entrar' and en > now() - interval '15 minutes') >= 200 then
-    raise exception 'Demasiados intentos. Espera un cuarto de hora y vuelve a probar';
+  if (select count(*) from public.intentos where tipo = 'entrar' and intentos.clave = n and en > now() - interval '1 hour') >= 5
+     or (select count(*) from public.intentos where tipo = 'entrar' and en > now() - interval '1 hour') >= 200 then
+    raise exception 'Demasiados intentos. Espera una hora o pide a quien organiza que te desbloquee';
   end if;
   select u.email, u.encrypted_password into r
   from public.miembros m join auth.users u on u.id = m.user_id
@@ -36,7 +36,7 @@ begin
   return null;
 end $$;
 
--- Unirse con el código: máximo 5 fallos por cuenta y 30 en total cada 15 minutos
+-- Unirse con el código: máximo 5 fallos por cuenta y 30 en total cada hora
 create or replace function public.unirse(codigo text, nombre text) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare
@@ -46,9 +46,9 @@ declare
 begin
   if auth.uid() is null or correo is null then return false; end if;
   if limpio = '' then raise exception 'Falta el nombre'; end if;
-  if (select count(*) from public.intentos where tipo = 'codigo' and clave = auth.uid()::text and en > now() - interval '15 minutes') >= 5
-     or (select count(*) from public.intentos where tipo = 'codigo' and en > now() - interval '15 minutes') >= 30 then
-    raise exception 'Demasiados intentos. Espera un cuarto de hora y vuelve a probar';
+  if (select count(*) from public.intentos where tipo = 'codigo' and clave = auth.uid()::text and en > now() - interval '1 hour') >= 5
+     or (select count(*) from public.intentos where tipo = 'codigo' and en > now() - interval '1 hour') >= 30 then
+    raise exception 'Demasiados intentos. Espera una hora o pide a quien organiza que te desbloquee';
   end if;
   if not exists (select 1 from public.ajustes
                  where ajustes.clave = 'codigo_invitacion'
