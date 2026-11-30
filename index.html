@@ -31,28 +31,31 @@ h1{font:400 clamp(34px,6.4vw,56px)/1.05 "DM Serif Display",Georgia,serif;margin:
 .progress{text-align:center;color:var(--muted);font-weight:600;margin:0 0 18px}
 .progress b{color:var(--gold)}
 .banner{background:var(--gold);color:var(--ink);border-radius:12px;padding:8px 14px;text-align:center;font-weight:700;margin:0 auto 16px;max-width:620px}
-.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,1.6vw,16px);perspective:1200px}
+.grid{display:grid;grid-auto-flow:dense;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(8px,1.6vw,16px);perspective:1200px}
 .cell{position:relative;aspect-ratio:1/1.15;border-radius:50% 50% 8px 8px/30% 30% 8px 8px;background:#06101f;box-shadow:inset 0 4px 14px rgba(0,0,0,.6)}
-.cell.big{grid-column:span 2;aspect-ratio:auto;border-radius:50% 50% 8px 8px/30% 30% 8px 8px}
 .inside{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:8px;border-radius:inherit;background:radial-gradient(circle at 50% 45%,#ffe3a0,var(--gold) 40%,var(--amber));color:#3a2306}
 .inside .n{font:400 22px "DM Serif Display",serif;opacity:.9}
 .inside .st{font-size:12px;font-weight:700;line-height:1.25}
 .inside svg{width:26px;height:26px;margin:0 auto 2px;display:block}
-.door{all:unset;position:absolute;inset:0;cursor:pointer;border-radius:inherit;background:var(--win);display:grid;place-items:center;transform-origin:left center;transition:transform .9s cubic-bezier(.3,.7,.2,1),box-shadow .3s,opacity .35s .55s;box-shadow:inset 0 0 0 2px var(--win2),0 10px 22px rgba(0,0,0,.4)}
+.door{all:unset;position:absolute;inset:0;cursor:pointer;border-radius:inherit;--f:#1c3560;--f2:#2d4c80;background:linear-gradient(160deg,var(--f2),var(--f) 70%);display:grid;place-items:center;transform-origin:left center;transition:transform .9s cubic-bezier(.3,.7,.2,1),box-shadow .3s,opacity .35s .55s;box-shadow:inset 0 0 0 2px var(--f2),inset 0 -6px 0 rgba(0,0,0,.18),0 10px 22px rgba(0,0,0,.4)}
+.door.c1{--f:#8e1c28;--f2:#b5283a}.door.c2{--f:#17473a;--f2:#236652}.door.c3{--f:#7a4a1c;--f2:#a8692a}
+.door .cap{position:absolute;inset:-2px -1px auto;height:31%;border:solid #f7fafd;border-width:8px 0 0;border-radius:50% 50% 0 0/100% 100% 0 0;filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}
+.door .deco{position:absolute;z-index:2;left:50%;top:6%;width:34%;max-width:46px;transform:translateX(-50%);filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.door .deco.br{left:auto;right:4%;top:auto;bottom:4%;transform:none;width:30%}
 .door::before{content:"";position:absolute;inset:20% 20% 12%;border-radius:45% 45% 4px 4px/28% 28% 4px 4px;background:radial-gradient(#ffcf6b,#e69a2e);box-shadow:0 0 22px rgba(255,207,107,.45)}
-.door::after{content:"";position:absolute;left:calc(50% - 1px);top:22%;bottom:12%;width:2px;background:var(--win)}
+.door::after{content:"";position:absolute;left:calc(50% - 1px);top:22%;bottom:12%;width:2px;background:var(--f)}
 .door:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .door .n{position:relative;z-index:1;color:#3a2306;font:400 clamp(24px,4.2vw,40px)/1 "DM Serif Display",Georgia,serif}
 .door .d{position:absolute;bottom:1%;left:0;right:0;font-size:12px;font-weight:700;color:var(--gold)}
 .door .knob{display:none}
-.door.locked::before{background:radial-gradient(#3a5585,#24406b);box-shadow:none}
-.door.locked .n{color:#8ea3c8}
-.cell.today .door{box-shadow:inset 0 0 0 2px var(--win2),0 0 0 3px var(--gold),0 0 34px rgba(255,207,107,.6);animation:pulse 2.4s ease-in-out infinite}
+.door.locked::before{background:radial-gradient(#f3d9a4,#c98f4a);opacity:.42;box-shadow:none}
+.door.locked .n{color:#fff6e0;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.cell.today .door{box-shadow:inset 0 0 0 2px var(--f2),0 0 0 3px var(--gold),0 0 34px rgba(255,207,107,.6);animation:pulse 2.4s ease-in-out infinite}
 .cell.open .door{transform:rotateY(-104deg);box-shadow:none;pointer-events:none;opacity:0;visibility:hidden;transition:transform .9s cubic-bezier(.3,.7,.2,1),opacity .35s .55s,visibility 0s .9s}
 .cell.open .inside{cursor:pointer}
 .shake{animation:shake .45s}
 @keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
-@keyframes pulse{50%{box-shadow:inset 0 0 0 2px var(--win2),0 0 0 3px var(--gold),0 0 12px rgba(255,207,107,.3)}}
+@keyframes pulse{50%{box-shadow:inset 0 0 0 2px var(--f2),0 0 0 3px var(--gold),0 0 12px rgba(255,207,107,.3)}}
 .hint{text-align:center;color:var(--muted);font-size:14px;margin-top:22px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,calc(100% + 40px));background:var(--paper);color:var(--ink);padding:12px 18px;border-radius:12px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .35s;z-index:30;max-width:calc(100% - 28px);text-align:center}
 .toast.show{transform:translate(-50%,0)}
@@ -120,8 +123,12 @@ label.nl{display:block;margin-top:14px;font-weight:700;color:#6d5d4b;font-size:1
 .small{font-size:14px;color:#4a5a78;margin:6px 0 0}
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
 footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
-@media(max-width:720px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:420px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cell.big{grid-column:span 1;aspect-ratio:1/1.15}.inside .st{font-size:11px}}
+.cell.big{grid-column:4/span 3;grid-row:1/span 3;aspect-ratio:auto}
+.cell.big .door .n{font-size:clamp(48px,9vw,96px)}
+.cell.big .door .deco{width:22%;max-width:80px;top:4%}
+.cell.big .door .cap{border-top-width:12px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.cell.big{grid-column:2/span 3}}
+@media(max-width:420px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cell.big{grid-column:2/span 2;grid-row:1/span 2}.inside .st{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -234,7 +241,6 @@ const YEAR = 2026;
 const MESES = "diciembre";
 const DIAS_SEM = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 const ORDER = [7,15,1,22,10,3,18,12,24,5,9,20,2,14,19,6,11,23,4,16,8,21,13,17];
-const BIG = new Set([24,1,13]);
 const params = new URLSearchParams(location.search);
 const PREVIEW = params.has("probar");
 const KEY = "adviento-" + YEAR;
@@ -267,15 +273,25 @@ const fmtDate = d => DIAS_SEM[openDate(d).getDay()] + " " + d + " de " + MESES;
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#13294d" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/></svg>';
 const GIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#13294d" d="M3 10h18v4H3zM5 14h14v7H5z" opacity=".85"/><path fill="#ffcf6b" d="M11 10h2v11h-2z"/><path fill="none" stroke="#13294d" stroke-width="2" d="M12 10c-2-4-6-4-6-1.5S10 10 12 10c2 0 6 1 6-1.5S14 6 12 10z"/></svg>';
 
+const DECO = {
+  wreath: '<svg class="deco" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="18" r="11" fill="none" stroke="#1f6b45" stroke-width="7"/><circle cx="20" cy="18" r="11" fill="none" stroke="#2f8a5a" stroke-width="3" stroke-dasharray="3 4"/><circle cx="12" cy="12" r="2" fill="#e0303f"/><circle cx="28" cy="13" r="2" fill="#e0303f"/><circle cx="27" cy="25" r="2" fill="#e0303f"/><path d="M20 28l-7 8 5-1 2 4zM20 28l7 8-5-1-2 4z" fill="#d22a3a"/><circle cx="20" cy="28.5" r="2.6" fill="#b5283a"/></svg>',
+  bow: '<svg class="deco" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 18C12 6 3 10 6 18s14 3 14 0zM20 18c8-12 17-8 14 0s-14 3-14 0z" fill="#e0303f"/><path d="M18 19l-6 17 5-3 3 5 1-19zM22 19l6 17-5-3-3 5-1-19z" fill="#b5283a"/><circle cx="20" cy="18" r="3.4" fill="#ffcf6b"/></svg>',
+  holly: '<svg class="deco br" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 22C14 14 6 16 2 12c2 6-1 8 2 12 5 2 10 0 16-2z" fill="#1f6b45"/><path d="M20 22c6-8 14-6 18-10-2 6 1 8-2 12-5 2-10 0-16-2z" fill="#2f8a5a"/><circle cx="17" cy="24" r="3.2" fill="#e0303f"/><circle cx="23" cy="24" r="3.2" fill="#d22a3a"/><circle cx="20" cy="19.5" r="3.2" fill="#ef4452"/></svg>',
+  star: '<svg class="deco" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l4.6 10.4 11.4 1-8.6 7.5 2.6 11.1L20 27.2 10 33l2.6-11.1L4 14.4l11.4-1z" fill="#ffcf6b" stroke="#c98f2a" stroke-width="1.5"/></svg>',
+  bell: '<svg class="deco br" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6c-7 0-10 6-10 13 0 5-3 8-5 10h30c-2-2-5-5-5-10 0-7-3-13-10-13z" fill="#ffcf6b" stroke="#c98f2a" stroke-width="1.5"/><circle cx="20" cy="32" r="3.5" fill="#c98f2a"/><path d="M14 6c3 2 9 2 12 0" stroke="#e0303f" stroke-width="3" fill="none"/></svg>',
+  none: ''
+};
+const DECOS = ["wreath","none","holly","bow","star","none","bell","wreath","none","bow","holly","star"];
 function renderGrid(){
   $("grid").innerHTML = ORDER.map(d => {
     const s = state[d] || {}, open = isOpen(d), opened = open && s.seen;
     const chosen = s.pick != null ? PLAN[d][s.pick] : null;
     const inner = s.done ? STAR + '<div class="st">¡Hecho!</div>' : chosen ? GIFT + '<div class="st">Elegido</div>' : GIFT + '<div class="st">Ver planes</div>';
-    const fam = others(d).length;
-    return `<div class="cell${BIG.has(d) ? " big" : ""}${opened ? " open" : ""}${isToday(d) ? " today" : ""}" data-d="${d}">
+    const fam = others(d).length, pos = ORDER.indexOf(d);
+    const col = (pos + Math.floor(pos / 6)) % 4, deco = d === 24 ? DECO.star : DECO[DECOS[(pos * 5) % DECOS.length]];
+    return `<div class="cell${d === 24 ? " big" : ""}${opened ? " open" : ""}${isToday(d) ? " today" : ""}" data-d="${d}">
       <div class="inside" data-d="${d}" role="button" tabindex="${opened ? 0 : -1}" aria-label="Día ${d}"><div><div class="n">${d}</div>${inner}${fam ? `<div class="fam">+${fam} más</div>` : ""}</div></div>
-      <button class="door${open ? "" : " locked"}" data-d="${d}" type="button" aria-label="Día ${d}${open ? "" : ", todavía cerrado"}"><span class="n">${d}</span><span class="knob"></span>${isToday(d) ? '<span class="d">¡Hoy!</span>' : ""}</button>
+      <button class="door c${col}${open ? "" : " locked"}" data-d="${d}" type="button" aria-label="Día ${d}${open ? "" : ", todavía cerrado"}"><span class="cap"></span>${deco}<span class="n">${d}</span><span class="knob"></span>${isToday(d) ? '<span class="d">¡Hoy!</span>' : ""}</button>
     </div>`;
   }).join("");
   renderProgress();
@@ -283,7 +299,7 @@ function renderGrid(){
 
 function renderProgress(){
   const done = Object.values(state).filter(s => s && s.done).length;
-  $("progress").innerHTML = done ? `Has completado <b>${done}</b> de 24 días. Cada luz de la guirnalda es uno.` : "Cada día que completes encenderá una luz de la guirnalda.";
+  $("progress").innerHTML = done ? `Llevas <b>${done}</b> de 24 días.` : "";
   const path = $("wire"), L = path.getTotalLength();
   let html = "";
   for (let i = 0; i < 24; i++) {
@@ -543,7 +559,7 @@ async function join(){
   const nombre = $("lName").value.trim(), codigo = $("lCode").value.trim();
   if (!nombre || !codigo) { $("lErr").textContent = "Escribe tu nombre y el código de invitación."; return false; }
   const { data, error } = await sb.rpc("unirse", { codigo, nombre });
-  if (error) { $("lErr").textContent = ERR(error.message); return false; }
+  if (error) { $("lErr").textContent = /completo/i.test(error.message) ? "El calendario está completo: ya no caben más personas. Habla con quien te invitó." : ERR(error.message); return false; }
   if (!data) { $("lErr").textContent = "Ese código no es correcto. Pídeselo otra vez a quien te invitó."; return false; }
   return true;
 }
