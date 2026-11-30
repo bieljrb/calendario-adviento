@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendario de Adviento</title>
+<meta name="description" content="24 días, 5 pequeños planes cada día para conectar con lo que importa.">
+<meta name="theme-color" content="#0a1830">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Lora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tranquilo y acogedor, como mirar por la ventana con una manta.
+   IDEA: una calle nevada de noche; cada día es una ventanita con arco que se ilumina.
+   PICTURE: dos casas lejanas sobre colinas nevadas unidas por una guirnalda de 24 bombillas que se encienden al completar cada día.
+   COLOUR and TYPE: azul noche, ventanas ámbar, crema para la tarjeta; DM Serif Display para números y títulos, Lora para texto.
+   LAYOUT: escena arriba, rejilla de 24 puertas debajo, ventana modal con las 5 propuestas. */
+:root{color-scheme:dark;--bg:#13294d;--bg2:#0a1830;--win:#1c3560;--win2:#2d4c80;--paper:#f5ead2;--paper2:#e6d7b8;--ink:#13294d;--red:#13294d;--red2:#0a1830;--gold:#ffcf6b;--amber:#e69a2e;--snow:#f5ead2;--muted:#b7c3d9}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:linear-gradient(var(--bg2),var(--bg) 70%) fixed;color:var(--snow);font:16px/1.6 "Lora",Georgia,serif;min-height:100vh;overflow-x:clip}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,14px) 48px}
+header{text-align:center}
+h1{font:400 clamp(34px,6.4vw,56px)/1.05 "DM Serif Display",Georgia,serif;margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sub{margin:10px auto 0;max-width:34em;color:var(--muted);font-size:17px;text-wrap:balance}
+.scene{display:block;width:100%;height:auto;margin:14px 0 6px;max-height:260px}
+.bulb{transition:fill .6s,filter .6s}
+.bulb.on{fill:var(--gold);filter:url(#glow)}
+.progress{text-align:center;color:var(--muted);font-weight:600;margin:0 0 18px}
+.progress b{color:var(--gold)}
+.banner{background:var(--gold);color:var(--ink);border-radius:12px;padding:8px 14px;text-align:center;font-weight:700;margin:0 auto 16px;max-width:620px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,1.6vw,16px);perspective:1200px}
+.cell{position:relative;aspect-ratio:1/1.15;border-radius:50% 50% 8px 8px/30% 30% 8px 8px;background:#06101f;box-shadow:inset 0 4px 14px rgba(0,0,0,.6)}
+.cell.big{grid-column:span 2;aspect-ratio:auto;border-radius:50% 50% 8px 8px/30% 30% 8px 8px}
+.inside{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:8px;border-radius:inherit;background:radial-gradient(circle at 50% 45%,#ffe3a0,var(--gold) 40%,var(--amber));color:#3a2306}
+.inside .n{font:400 22px "DM Serif Display",serif;opacity:.9}
+.inside .st{font-size:12px;font-weight:700;line-height:1.25}
+.inside svg{width:26px;height:26px;margin:0 auto 2px;display:block}
+.door{all:unset;position:absolute;inset:0;cursor:pointer;border-radius:inherit;background:var(--win);display:grid;place-items:center;transform-origin:left center;transition:transform .9s cubic-bezier(.3,.7,.2,1),box-shadow .3s;box-shadow:inset 0 0 0 2px var(--win2),0 10px 22px rgba(0,0,0,.4)}
+.door::before{content:"";position:absolute;inset:20% 20% 12%;border-radius:45% 45% 4px 4px/28% 28% 4px 4px;background:radial-gradient(#ffcf6b,#e69a2e);box-shadow:0 0 22px rgba(255,207,107,.45)}
+.door::after{content:"";position:absolute;left:calc(50% - 1px);top:22%;bottom:12%;width:2px;background:var(--win)}
+.door:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.door .n{position:relative;z-index:1;color:#3a2306;font:400 clamp(24px,4.2vw,40px)/1 "DM Serif Display",Georgia,serif}
+.door .d{position:absolute;bottom:1%;left:0;right:0;font-size:12px;font-weight:700;color:var(--gold)}
+.door .knob{display:none}
+.door.locked::before{background:radial-gradient(#3a5585,#24406b);box-shadow:none}
+.door.locked .n{color:#8ea3c8}
+.cell.today .door{box-shadow:inset 0 0 0 2px var(--win2),0 0 0 3px var(--gold),0 0 34px rgba(255,207,107,.6);animation:pulse 2.4s ease-in-out infinite}
+.cell.open .door{transform:rotateY(-104deg);box-shadow:none;pointer-events:none}
+.cell.open .inside{cursor:pointer}
+.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@keyframes pulse{50%{box-shadow:inset 0 0 0 2px var(--win2),0 0 0 3px var(--gold),0 0 12px rgba(255,207,107,.3)}}
+.hint{text-align:center;color:var(--muted);font-size:14px;margin-top:22px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,calc(100% + 40px));background:var(--paper);color:var(--ink);padding:12px 18px;border-radius:12px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .35s;z-index:30;max-width:calc(100% - 28px);text-align:center}
+.toast.show{transform:translate(-50%,0)}
+/* Ventana del día */
+.veil{position:fixed;inset:0;background:rgba(5,12,26,.75);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
+.veil.show{display:flex}
+.card{background:var(--paper);color:var(--ink);font-family:"Lora",serif;width:min(560px,100%);max-height:calc(100vh - 28px);overflow:auto;border-radius:20px;padding:22px clamp(16px,4vw,28px) 20px;box-shadow:0 30px 80px rgba(0,0,0,.5);position:relative;animation:pop .35s cubic-bezier(.3,1.4,.5,1)}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.card h2{font:400 34px/1.05 "DM Serif Display",Georgia,serif;margin:0;color:var(--red)}
+.card .when{margin:4px 0 2px;font-weight:700;color:#4a5a78}
+.card .lead{margin:0 0 14px;color:#4a5a78}
+.x{all:unset;position:absolute;top:10px;right:10px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;cursor:pointer;font-size:26px;color:#6d5d4b}
+.x:hover,.x:focus-visible{background:var(--paper2)}
+.opts{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.opt{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:12px 14px;border-radius:14px;background:#fffbf2;border:2px solid var(--paper2);cursor:pointer;transition:border-color .2s,transform .15s,background .2s}
+.opt:hover{transform:translateY(-1px);border-color:#d9c9ad}
+.opt:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.opt[aria-pressed=true]{border-color:var(--amber);background:#fff7e6}
+.opt .txt{flex:1;font-size:16px;line-height:1.4}
+.dur{flex:none;white-space:nowrap;font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--bg);color:var(--snow)}
+.dur.t0{background:#5a7fb8}.dur.t1{background:#3f649e}.dur.t2{background:#2d4c80}.dur.t3{background:#1c3560}.dur.t4{background:#0a1830}
+.check{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #cdbb9c;display:grid;place-items:center}
+.opt[aria-pressed=true] .check{background:var(--amber);border-color:var(--amber)}
+.opt[aria-pressed=true] .check::after{content:"";width:8px;height:12px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-1px) rotate(45deg)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{all:unset;box-sizing:border-box;min-height:46px;padding:0 18px;border-radius:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1 1 180px;text-align:center}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn.primary{background:var(--red);color:#fff}
+.btn.primary:hover{background:var(--red2)}
+.btn.primary[disabled]{background:#cdbfa8;cursor:default}
+.btn.ghost{background:var(--paper2);color:var(--ink)}
+.done-msg{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#ffe9b8;color:#5a3a06;font-weight:700;display:none}
+.done-msg.show{display:block}
+textarea{width:100%;margin-top:10px;font:16px/1.4 "Lora",serif;padding:10px 12px;border-radius:12px;border:2px solid var(--paper2);background:#fff;color:var(--ink);resize:vertical;min-height:64px}
+textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
+label.nl{display:block;margin-top:14px;font-weight:700;color:#6d5d4b;font-size:14px}
+.account{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;align-items:center;margin:14px 0 0;font-weight:600;color:var(--muted)}
+.account b{color:var(--snow)}
+.pill{all:unset;box-sizing:border-box;min-height:44px;padding:0 18px;border-radius:999px;background:var(--gold);color:#3a2306;font-weight:700;cursor:pointer;display:inline-flex;align-items:center}
+.pill.ghost{background:transparent;color:var(--snow);box-shadow:inset 0 0 0 2px var(--win2)}
+.pill:focus-visible{outline:3px solid var(--snow);outline-offset:2px}
+.warn{background:#3a2306;color:var(--gold);padding:8px 14px;border-radius:12px;max-width:34em}
+.inside .fam{font-size:11px;font-weight:700;margin-top:2px;opacity:.85}
+.feed{margin:34px auto 0;max-width:720px}
+.feed h2,.family h3{font:400 28px/1.1 "DM Serif Display",Georgia,serif;margin:0 0 12px}
+.feed h2{text-align:center}
+.feed ul,.family ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.post{background:rgba(28,53,96,.7);box-shadow:inset 0 0 0 1px var(--win2);border-radius:14px;padding:12px 14px}
+.post .who{font-weight:700}.post .who span{font-weight:400;color:var(--muted)}
+.post p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.post img{display:block;max-width:100%;max-height:360px;border-radius:10px;margin-top:8px}
+.family{margin-top:20px;padding-top:16px;border-top:2px dashed var(--paper2)}
+.family h3{font-size:24px;color:var(--ink)}
+.family .post{background:#fffbf2;box-shadow:inset 0 0 0 2px var(--paper2);color:var(--ink)}
+.family .post .who span{color:#4a5a78}
+.family .empty{color:#4a5a78;margin:0}
+.photo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.photo img{max-height:120px;border-radius:10px}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.login{display:grid;gap:10px;margin-top:6px}
+.login input{font:16px "Lora",serif;padding:12px;border-radius:12px;border:2px solid var(--paper2);background:#fff;color:var(--ink)}
+.login input:focus{outline:3px solid var(--gold);outline-offset:1px}
+.err{color:#8a1f12;font-weight:700;margin:0;min-height:1.4em}
+.small{font-size:14px;color:#4a5a78;margin:6px 0 0}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
+footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
+@media(max-width:720px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:420px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.cell.big{grid-column:span 1;aspect-ratio:1/1.15}.inside .st{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <h1>Calendario de Adviento</h1>
+    <p class="sub">Cada día se abre una puertecita con cinco pequeños planes. Elige el que te apetezca o el que te quepa en el día. Aunque estemos lejos, lo vivimos juntos.</p>
+    <div class="account" id="account" aria-live="polite"></div>
+    <svg class="scene" viewBox="0 0 1000 260" role="img" aria-label="Dos casas lejanas unidas por una guirnalda de luces">
+      <defs>
+        <filter id="glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfaf6"/><stop offset="1" stop-color="#c9d5e8"/></linearGradient>
+        <g id="tree"><path d="M0-46 18-14H8L24 10H-24L-8-14H-18Z" fill="#173a4a"/><path d="M0-46 18-14H8L24 10H0Z" fill="#0f2c3a"/><rect x="-3" y="10" width="6" height="8" fill="#4a2f1f"/></g>
+        <g id="house"><path d="M-46 0V-52L0-88 46-52V0Z" fill="#3f649e"/><path d="M0-88 46-52V0H0Z" fill="#2d4c80"/><path d="M-56-50 0-96 56-50" fill="none" stroke="#fbfaf6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="-28" y="-44" width="20" height="20" rx="2" fill="#ffcf6b" filter="url(#glow)"/><rect x="10" y="-44" width="20" height="20" rx="2" fill="#ffcf6b" filter="url(#glow)"/><rect x="-9" y="-24" width="18" height="24" rx="2" fill="#4a2f1f"/><rect x="22" y="-96" width="12" height="22" fill="#2d4c80"/></g>
+      </defs>
+      <circle cx="860" cy="46" r="22" fill="#fbfaf6" opacity=".9"/><circle cx="870" cy="40" r="20" fill="#0f2142"/>
+      <g fill="#fbfaf6" opacity=".7"><circle cx="120" cy="40" r="1.6"/><circle cx="300" cy="24" r="1.2"/><circle cx="430" cy="60" r="1.4"/><circle cx="610" cy="30" r="1.2"/><circle cx="720" cy="74" r="1.6"/><circle cx="960" cy="110" r="1.2"/><circle cx="40" cy="120" r="1.2"/></g>
+      <path d="M0 230C120 170 230 168 330 196 430 224 560 230 660 200 780 164 900 170 1000 210V260H0Z" fill="url(#hill)"/>
+      <path d="M0 250C200 226 400 240 520 246 700 254 860 236 1000 240V260H0Z" fill="#e3eaf5"/>
+      <use href="#tree" x="70" y="200"/><use href="#tree" x="260" y="186" transform="scale(1)"/><use href="#tree" x="420" y="212"/><use href="#tree" x="560" y="222"/><use href="#tree" x="720" y="196"/><use href="#tree" x="950" y="200"/>
+      <use href="#house" x="170" y="198"/><use href="#house" x="840" y="196"/>
+      <path id="wire" d="M206 120Q505 250 804 118" fill="none" stroke="#06101f" stroke-width="2.5"/>
+      <g id="bulbs"></g>
+    </svg>
+  </header>
+  <p class="progress" id="progress"></p>
+  <div id="banner"></div>
+  <div class="grid" id="grid"></div>
+  <p class="hint" id="hint">Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.</p>
+  <section class="feed" id="feed" hidden><h2>Lo último de la familia</h2><ul id="feedList"></ul></section>
+  <footer>Hecho con cariño para la familia · <button id="reset" type="button">Borrar mis respuestas</button></footer>
+</main>
+
+<div class="veil" id="veil" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="card">
+    <button class="x" id="close" type="button" aria-label="Cerrar">×</button>
+    <h2 id="dTitle"></h2>
+    <p class="when" id="dWhen"></p>
+    <p class="lead">Elige una de estas cinco. Sin prisa y sin culpa.</p>
+    <ul class="opts" id="opts"></ul>
+    <label class="nl" for="note">¿Cómo ha ido? (opcional, para que lo compartas)</label>
+    <textarea id="note" placeholder="Una frase, una sensación, una foto que hiciste…"></textarea>
+    <div class="photo" id="photoRow" hidden>
+      <label class="btn ghost file">Añadir una foto<input type="file" id="photoIn" accept="image/*"></label>
+      <img id="photoPrev" alt="Tu foto de hoy" hidden>
+      <button class="btn ghost" id="photoDel" type="button" hidden>Quitar foto</button>
+    </div>
+    <p class="done-msg" id="doneMsg"></p>
+    <div class="actions">
+      <button class="btn primary" id="doneBtn" type="button" disabled>¡Hecho!</button>
+      <button class="btn ghost" id="shareBtn" type="button">Contárselo a la familia</button>
+    </div>
+    <div class="family" id="family" hidden></div>
+  </div>
+</div>
+<div class="veil" id="loginVeil" role="dialog" aria-modal="true" aria-labelledby="lTitle">
+  <div class="card">
+    <button class="x" id="lClose" type="button" aria-label="Cerrar">×</button>
+    <h2 id="lTitle">Entrar</h2>
+    <p class="lead">Con tu cuenta verás lo que eligen los demás y podrás dejar mensajes y fotos. Solo entran las personas invitadas.</p>
+    <form class="login" id="loginForm">
+      <input type="email" id="lEmail" placeholder="Tu correo" autocomplete="email" required>
+      <input type="password" id="lPass" placeholder="Contraseña (mínimo 6 caracteres)" autocomplete="current-password" minlength="6" required>
+      <p class="err" id="lErr" role="alert"></p>
+      <div class="actions" style="margin-top:0">
+        <button class="btn primary" type="submit" id="lIn">Entrar</button>
+        <button class="btn ghost" type="button" id="lUp">Es mi primera vez: crear cuenta</button>
+      </div>
+      <p class="small">La primera vez, usa el correo con el que te invitaron y elige una contraseña.</p>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="actividades.js"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script>
+{
+const YEAR = 2026;
+const MESES = "diciembre";
+const DIAS_SEM = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const ORDER = [7,15,1,22,10,3,18,12,24,5,9,20,2,14,19,6,11,23,4,16,8,21,13,17];
+const BIG = new Set([24,1,13]);
+const params = new URLSearchParams(location.search);
+const PREVIEW = params.has("probar");
+const KEY = "adviento-" + YEAR;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { state = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+
+// Reparto fijo e igual para toda la familia: cada día una actividad de cada nivel.
+function rng(seed){ return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+const PLAN = {};
+ACTIVIDADES.forEach((tier, ti) => {
+  const rest = tier.slice(1).map((a, i) => i + 1);
+  const r = rng(2026 + ti * 97);
+  for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  const seq = [0, ...rest];
+  for (let d = 1; d <= 24; d++) { (PLAN[d] = PLAN[d] || []).push({ ...tier[seq[d - 1]], tier: ti }); }
+});
+
+const today = new Date();
+const openDate = d => new Date(YEAR, 11, d);
+const isOpen = d => PREVIEW || today >= openDate(d);
+const isToday = d => today.getFullYear() === YEAR && today.getMonth() === 11 && today.getDate() === d;
+const daysUntil = d => Math.ceil((openDate(d) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 864e5);
+const fmtDur = m => m < 60 ? m + " min" : (m % 60 ? (m / 60).toFixed(1).replace(".", ",") : m / 60) + " h";
+const fmtDate = d => DIAS_SEM[openDate(d).getDay()] + " " + d + " de " + MESES;
+
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#13294d" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/></svg>';
+const GIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#13294d" d="M3 10h18v4H3zM5 14h14v7H5z" opacity=".85"/><path fill="#ffcf6b" d="M11 10h2v11h-2z"/><path fill="none" stroke="#13294d" stroke-width="2" d="M12 10c-2-4-6-4-6-1.5S10 10 12 10c2 0 6 1 6-1.5S14 6 12 10z"/></svg>';
+
+function renderGrid(){
+  $("grid").innerHTML = ORDER.map(d => {
+    const s = state[d] || {}, open = isOpen(d), opened = open && s.seen;
+    const chosen = s.pick != null ? PLAN[d][s.pick] : null;
+    const inner = s.done ? STAR + '<div class="st">¡Hecho!</div>' : chosen ? GIFT + '<div class="st">Elegido</div>' : GIFT + '<div class="st">Ver planes</div>';
+    const fam = others(d).length;
+    return `<div class="cell${BIG.has(d) ? " big" : ""}${opened ? " open" : ""}${isToday(d) ? " today" : ""}" data-d="${d}">
+      <div class="inside" data-d="${d}" role="button" tabindex="${opened ? 0 : -1}" aria-label="Día ${d}"><div><div class="n">${d}</div>${inner}${fam ? `<div class="fam">+${fam} de la familia</div>` : ""}</div></div>
+      <button class="door${open ? "" : " locked"}" data-d="${d}" type="button" aria-label="Día ${d}${open ? "" : ", todavía cerrado"}"><span class="n">${d}</span><span class="knob"></span>${isToday(d) ? '<span class="d">¡Hoy!</span>' : ""}</button>
+    </div>`;
+  }).join("");
+  renderProgress();
+}
+
+function renderProgress(){
+  const done = Object.values(state).filter(s => s && s.done).length;
+  $("progress").innerHTML = done ? `Has completado <b>${done}</b> de 24 días. Cada luz de la guirnalda es uno.` : "Cada día que completes encenderá una luz de la guirnalda.";
+  const path = $("wire"), L = path.getTotalLength();
+  let html = "";
+  for (let i = 0; i < 24; i++) {
+    const p = path.getPointAtLength(L * (i + .5) / 24);
+    html += `<ellipse class="bulb${i < done ? " on" : ""}" cx="${p.x.toFixed(1)}" cy="${(p.y + 7).toFixed(1)}" rx="4.5" ry="7" fill="#4a5f86"/><rect x="${(p.x - 2.5).toFixed(1)}" y="${(p.y - 1).toFixed(1)}" width="5" height="4" fill="#06101f"/>`;
+  }
+  $("bulbs").innerHTML = html;
+}
+
+let toastT;
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2800); }
+
+let cur = null, lastFocus = null;
+function openDay(d){
+  cur = d; lastFocus = document.activeElement;
+  const s = state[d] = state[d] || {};
+  s.seen = true; save();
+  $("dTitle").textContent = "Día " + d;
+  $("dWhen").textContent = fmtDate(d).replace(/^./, c => c.toUpperCase());
+  $("opts").innerHTML = PLAN[d].map((a, i) => `<li><button class="opt" type="button" data-i="${i}" aria-pressed="${s.pick === i}"><span class="check"></span><span class="txt">${esc(a.t)}</span><span class="dur t${a.tier}">${fmtDur(a.m)}</span></button></li>`).join("");
+  $("note").value = s.note || "";
+  updateCard(); renderFamily(); renderPhoto();
+  $("veil").classList.add("show");
+  document.body.style.overflow = "hidden";
+  setTimeout(() => $("opts").querySelector(".opt").focus(), 50);
+}
+function updateCard(){
+  const s = state[cur];
+  $("opts").querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.i === s.pick)));
+  $("doneBtn").disabled = s.pick == null;
+  $("doneBtn").textContent = s.done ? "Deshacer «hecho»" : "¡Hecho!";
+  $("doneMsg").textContent = s.done ? "Precioso. Has encendido una luz más de la guirnalda." : "";
+  $("doneMsg").classList.toggle("show", !!s.done);
+}
+function closeDay(){
+  $("veil").classList.remove("show"); document.body.style.overflow = "";
+  const d = cur; cur = null; renderGrid();
+  const el = document.querySelector(`.inside[data-d="${d}"]`); if (el) el.focus(); else if (lastFocus) lastFocus.focus();
+}
+
+$("grid").addEventListener("click", e => {
+  const el = e.target.closest("[data-d]"); if (!el) return;
+  const d = +el.dataset.d;
+  if (!isOpen(d)) {
+    const n = daysUntil(d), cell = el.closest(".cell");
+    cell.classList.remove("shake"); void cell.offsetWidth; cell.classList.add("shake");
+    toast(n === 1 ? `Paciencia… la puerta ${d} se abre mañana.` : `Paciencia… la puerta ${d} se abre dentro de ${n} días.`);
+    return;
+  }
+  const cell = el.closest(".cell");
+  if (!cell.classList.contains("open")) { cell.classList.add("open"); state[d] = state[d] || {}; state[d].seen = true; save(); setTimeout(() => openDay(d), 650); }
+  else openDay(d);
+});
+$("grid").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("inside")) { e.preventDefault(); openDay(+e.target.dataset.d); } });
+$("opts").addEventListener("click", e => {
+  const b = e.target.closest(".opt"); if (!b) return;
+  const s = state[cur], i = +b.dataset.i;
+  if (s.pick !== i) { s.pick = i; s.done = false; }
+  save(); updateCard(); renderProgress(); push(cur);
+});
+$("doneBtn").addEventListener("click", () => { const s = state[cur]; s.done = !s.done; save(); updateCard(); renderProgress(); push(cur); if (s.done) burst(); });
+$("note").addEventListener("input", e => { state[cur].note = e.target.value; save(); push(cur, 900); });
+$("close").addEventListener("click", closeDay);
+$("veil").addEventListener("click", e => { if (e.target === $("veil")) closeDay(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("loginVeil").classList.contains("show")) closeLogin(); else if (cur) closeDay(); } });
+
+$("shareBtn").addEventListener("click", async () => {
+  const s = state[cur], a = s.pick != null ? PLAN[cur][s.pick] : null;
+  let text = `🎄 Calendario de Adviento, día ${cur}: `;
+  text += a ? (s.done ? `he hecho «${a.t}»` : `hoy voy a hacer «${a.t}»`) : "ya he abierto la puerta, ¿qué vais a elegir vosotros?";
+  if (s.note) text += `\n${s.note}`;
+  const url = location.href.split("?")[0].split("#")[0];
+  if (url.startsWith("http") && !/claude|claudeusercontent/.test(url)) text += `\n${url}`;
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text); toast("Mensaje copiado. Pégalo en el grupo de la familia."); }
+  catch (e) { window.location.href = "https://wa.me/?text=" + encodeURIComponent(text); }
+});
+$("reset").addEventListener("click", () => {
+  const b = $("reset");
+  if (b.dataset.sure) { state = {}; save(); renderGrid(); b.textContent = "Borrar mis respuestas"; delete b.dataset.sure; toast("Respuestas borradas."); }
+  else { b.dataset.sure = "1"; b.textContent = "¿Seguro? Pulsa otra vez"; setTimeout(() => { b.textContent = "Borrar mis respuestas"; delete b.dataset.sure; }, 4000); }
+});
+
+// ---------- Cuentas y familia (Supabase) ----------
+const CFG = window.ADVIENTO_CONFIG || {};
+let sb = null, me = null, member = false, entries = [];
+const urls = {};
+function others(d){ return me ? entries.filter(e => e.dia === d && e.user_id !== me.id) : []; }
+const actText = e => e.actividad != null && PLAN[e.dia] && PLAN[e.dia][e.actividad] ? PLAN[e.dia][e.actividad].t : "";
+const timers = {};
+function push(d, wait){
+  if (!sb || !member) return;
+  clearTimeout(timers[d]);
+  timers[d] = setTimeout(async () => {
+    const s = state[d] || {};
+    const row = { user_id: me.id, nombre: me.nombre, dia: d, actividad: s.pick ?? null, hecho: !!s.done, mensaje: s.note || null, foto: s.foto || null, updated_at: new Date().toISOString() };
+    const { data, error } = await sb.from("entradas").upsert(row, { onConflict: "user_id,dia" }).select().single();
+    if (error) { toast("No se ha podido guardar en la nube. Vuelve a intentarlo."); console.warn(error); return; }
+    entries = entries.filter(e => !(e.user_id === me.id && e.dia === d)); entries.unshift(data); renderFeed();
+  }, wait || 0);
+}
+async function signUrls(paths){
+  const need = [...new Set(paths.filter(p => p && !urls[p]))];
+  if (!need.length || !sb) return;
+  const { data } = await sb.storage.from("fotos").createSignedUrls(need, 3600);
+  (data || []).forEach(x => { if (x.signedUrl) urls[x.path] = x.signedUrl; });
+}
+function postHTML(e, withDay){
+  const a = actText(e);
+  const what = a ? `${e.hecho ? "Ha hecho" : "Ha elegido"}: ${esc(a)}` : "Ha abierto la ventana";
+  const img = e.foto && urls[e.foto] && urls[e.foto].startsWith("https://") ? `<img src="${esc(urls[e.foto])}" alt="Foto de ${esc(e.nombre)}" loading="lazy">` : "";
+  return `<li class="post"><div class="who">${esc(e.nombre)}${withDay ? ` <span>· día ${e.dia}</span>` : ""}${e.hecho ? " <span>· ¡hecho!</span>" : ""}</div><p>${what}</p>${e.mensaje ? `<p>«${esc(e.mensaje)}»</p>` : ""}${img}</li>`;
+}
+async function renderFamily(){
+  const box = $("family");
+  if (!member || cur == null) { box.hidden = true; return; }
+  const d = cur, list = others(d);
+  box.hidden = false;
+  box.innerHTML = `<h3>La familia, este día</h3>` + (list.length ? `<ul>${list.map(e => postHTML(e)).join("")}</ul>` : `<p class="empty">Todavía nadie más ha abierto este día. ¡Sé el primero!</p>`);
+  await signUrls(list.map(e => e.foto));
+  if (cur === d && list.some(e => e.foto)) box.innerHTML = `<h3>La familia, este día</h3><ul>${list.map(e => postHTML(e)).join("")}</ul>`;
+}
+async function renderFeed(){
+  const f = $("feed");
+  if (!member) { f.hidden = true; return; }
+  const list = entries.filter(e => e.hecho || e.mensaje || e.foto).slice(0, 12);
+  f.hidden = false;
+  const draw = () => $("feedList").innerHTML = list.length ? list.map(e => postHTML(e, true)).join("") : `<li class="post"><p>Aquí aparecerá lo que vaya haciendo la familia.</p></li>`;
+  draw(); await signUrls(list.map(e => e.foto)); draw();
+}
+async function renderPhoto(){
+  const row = $("photoRow");
+  row.hidden = !member;
+  if (!member || cur == null) return;
+  const p = (state[cur] || {}).foto;
+  $("photoDel").hidden = !p; $("photoPrev").hidden = true;
+  if (p) { await signUrls([p]); if (urls[p]) { $("photoPrev").src = urls[p]; $("photoPrev").hidden = false; } }
+}
+function renderAccount(){
+  const a = $("account");
+  if (!sb) { a.innerHTML = ""; return; }
+  if (!me) a.innerHTML = `<span>¿Eres de la familia?</span><button class="pill" type="button" id="loginBtn">Entrar</button>`;
+  else if (!member) a.innerHTML = `<span class="warn">Tu correo no está en la lista de invitados. Pide que te añadan y vuelve a entrar.</span><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
+  else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
+  $("hint").textContent = member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos solo los ve la familia." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
+}
+function renderAll(){ renderAccount(); renderGrid(); renderFeed(); }
+async function setSession(s){
+  if (!s) { me = null; member = false; entries = []; renderAll(); return; }
+  if (me && me.id === s.user.id) return;
+  const { data } = await sb.from("miembros").select("nombre").maybeSingle();
+  member = !!data;
+  me = { id: s.user.id, nombre: data ? data.nombre : s.user.email };
+  if (member) {
+    const { data: rows } = await sb.from("entradas").select("*").order("updated_at", { ascending: false });
+    entries = rows || [];
+    const mine = new Set();
+    entries.filter(e => e.user_id === me.id).forEach(e => { mine.add(e.dia); state[e.dia] = { seen: true, pick: e.actividad ?? undefined, done: e.hecho, note: e.mensaje || "", foto: e.foto || undefined }; });
+    Object.keys(state).forEach(k => { const d = +k, s2 = state[d]; if (!mine.has(d) && s2 && s2.pick != null && isOpen(d) && !PREVIEW) push(d); });
+    save();
+  }
+  renderAll();
+}
+async function resizeImage(file){
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, "image/jpeg", .82));
+}
+$("photoIn").addEventListener("change", async e => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file || !member || cur == null) return;
+  const d = cur, s = state[d];
+  toast("Subiendo la foto…");
+  try {
+    const blob = await resizeImage(file);
+    const path = `${me.id}/dia${d}-${Date.now()}.jpg`;
+    const { error } = await sb.storage.from("fotos").upload(path, blob, { contentType: "image/jpeg" });
+    if (error) throw error;
+    if (s.foto) sb.storage.from("fotos").remove([s.foto]);
+    s.foto = path; save(); push(d); toast("¡Foto guardada!"); renderPhoto();
+  } catch (err) { console.warn(err); toast("No se ha podido subir la foto."); }
+});
+$("photoDel").addEventListener("click", () => { const s = state[cur]; if (!s || !s.foto) return; sb.storage.from("fotos").remove([s.foto]); s.foto = undefined; save(); push(cur); renderPhoto(); });
+const ERR = m => /Invalid login/i.test(m) ? "Correo o contraseña incorrectos." : /already registered/i.test(m) ? "Ya hay una cuenta con ese correo. Pulsa Entrar." : /Password should be/i.test(m) ? "La contraseña debe tener al menos 6 caracteres." : /not confirmed/i.test(m) ? "Falta confirmar el correo." : "No ha funcionado: " + m;
+function openLogin(){ $("lErr").textContent = ""; $("loginVeil").classList.add("show"); setTimeout(() => $("lEmail").focus(), 50); }
+function closeLogin(){ $("loginVeil").classList.remove("show"); }
+async function doAuth(up){
+  const email = $("lEmail").value.trim().toLowerCase(), password = $("lPass").value;
+  if (!email || password.length < 6) { $("lErr").textContent = "Escribe tu correo y una contraseña de al menos 6 caracteres."; return; }
+  $("lErr").textContent = "Un momento…";
+  const { data, error } = up ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
+  if (error) { $("lErr").textContent = ERR(error.message); return; }
+  if (up && !data.session) { $("lErr").textContent = "Cuenta creada. Revisa tu correo para confirmarla y luego pulsa Entrar."; return; }
+  closeLogin(); toast("¡Bienvenido!");
+}
+$("loginForm").addEventListener("submit", e => { e.preventDefault(); doAuth(false); });
+$("lUp").addEventListener("click", () => doAuth(true));
+$("lClose").addEventListener("click", closeLogin);
+$("loginVeil").addEventListener("click", e => { if (e.target === $("loginVeil")) closeLogin(); });
+$("account").addEventListener("click", async e => {
+  if (e.target.id === "loginBtn") openLogin();
+  if (e.target.id === "logoutBtn") { await sb.auth.signOut(); toast("Has salido."); }
+});
+if (CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase) {
+  try {
+    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+    sb.auth.onAuthStateChange((_ev, s) => setTimeout(() => setSession(s), 0));
+  } catch (e) { console.warn(e); sb = null; }
+}
+renderAccount();
+
+if (PREVIEW) $("banner").innerHTML = '<div class="banner">Modo prueba: todas las puertas abiertas. Quita «?probar» de la dirección para el modo normal.</div>';
+else if (today < openDate(1)) $("banner").innerHTML = `<div class="banner">La primera puerta se abre el ${fmtDate(1)}. ¡Ya falta poco!</div>`;
+renderGrid();
+
+// Nieve
+const cv = $("snow"), cx = cv.getContext("2d");
+let flakes = [], W = 0, H = 0, extra = [];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function size(){ W = cv.width = innerWidth; H = cv.height = innerHeight; flakes = Array.from({ length: Math.min(140, Math.round(W * H / 9000)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.2 + .6, s: Math.random() * .6 + .25, w: Math.random() * 6 })); }
+function burst(){ if (reduce) return; for (let i = 0; i < 70; i++) extra.push({ x: W / 2, y: H / 2, vx: (Math.random() - .5) * 9, vy: (Math.random() - 1) * 8, r: Math.random() * 3 + 1.5, life: 90, c: Math.random() < .5 ? "#ffcf6b" : "#f5ead2" }); }
+function tick(t){
+  cx.clearRect(0, 0, W, H); cx.fillStyle = "rgba(255,255,255,.8)";
+  for (const f of flakes) { f.y += f.s; f.x += Math.sin(t / 1600 + f.w) * .3; if (f.y > H) { f.y = -4; f.x = Math.random() * W; } cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 7); cx.fill(); }
+  extra = extra.filter(p => p.life-- > 0);
+  for (const p of extra) { p.x += p.vx; p.y += p.vy; p.vy += .22; cx.globalAlpha = p.life / 90; cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 7); cx.fill(); cx.globalAlpha = 1; }
+  requestAnimationFrame(tick);
+}
+size(); addEventListener("resize", size);
+if (!reduce) requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
