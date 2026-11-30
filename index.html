@@ -151,7 +151,7 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
   <div id="banner"></div>
   <div class="grid" id="grid"></div>
   <p class="hint" id="hint">Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.</p>
-  <section class="feed" id="feed" hidden><h2>Lo último de los nuestros</h2><ul id="feedList"></ul></section>
+  <section class="feed" id="feed" hidden><h2>Lo que van haciendo los demás</h2><ul id="feedList"></ul></section>
   <footer>Hecho con cariño para vosotros · <button id="reset" type="button">Borrar mis respuestas</button></footer>
 </main>
 
@@ -356,8 +356,9 @@ $("reset").addEventListener("click", () => {
 // ---------- Cuentas y familia (Supabase) ----------
 const CFG = window.ADVIENTO_CONFIG || {};
 let sb = null, me = null, member = false, entries = [];
+const social = () => !!(member && me && (me.admin || me.grupo));
 const urls = {};
-function others(d){ return me ? entries.filter(e => e.dia === d && e.user_id !== me.id) : []; }
+function others(d){ return social() ? entries.filter(e => e.dia === d && e.user_id !== me.id) : []; }
 const actText = e => e.actividad != null && PLAN[e.dia] && PLAN[e.dia][e.actividad] ? PLAN[e.dia][e.actividad].t : "";
 const timers = {};
 async function push(d){
@@ -385,19 +386,19 @@ function postHTML(e, withDay){
 }
 async function renderFamily(){
   const box = $("family");
-  if (!member || cur == null) { box.hidden = true; return; }
+  if (!social() || cur == null) { box.hidden = true; return; }
   const d = cur, list = others(d);
   box.hidden = false;
-  box.innerHTML = `<h3>Los nuestros, este día</h3>` + (list.length ? `<ul>${list.map(e => postHTML(e)).join("")}</ul>` : `<p class="empty">Todavía nadie más ha abierto este día. ¡Sé el primero!</p>`);
+  box.innerHTML = `<h3>Los demás, este día</h3>` + (list.length ? `<ul>${list.map(e => postHTML(e)).join("")}</ul>` : `<p class="empty">Todavía nadie más ha guardado nada este día.</p>`);
   await signUrls(list.map(e => e.foto));
-  if (cur === d && list.some(e => e.foto)) box.innerHTML = `<h3>Los nuestros, este día</h3><ul>${list.map(e => postHTML(e)).join("")}</ul>`;
+  if (cur === d && list.some(e => e.foto)) box.innerHTML = `<h3>Los demás, este día</h3><ul>${list.map(e => postHTML(e)).join("")}</ul>`;
 }
 async function renderFeed(){
   const f = $("feed");
-  if (!member) { f.hidden = true; return; }
-  const list = entries.filter(e => e.hecho || e.mensaje || e.foto).slice(0, 12);
+  if (!social()) { f.hidden = true; return; }
+  const list = entries.filter(e => e.user_id !== me.id && (e.hecho || e.mensaje || e.foto)).slice(0, 12);
   f.hidden = false;
-  const draw = () => $("feedList").innerHTML = list.length ? list.map(e => postHTML(e, true)).join("") : `<li class="post"><p>Aquí aparecerá lo que vayamos haciendo todos.</p></li>`;
+  const draw = () => $("feedList").innerHTML = list.length ? list.map(e => postHTML(e, true)).join("") : `<li class="post"><p>Aquí aparecerá lo que vayan guardando los demás.</p></li>`;
   draw(); await signUrls(list.map(e => e.foto)); draw();
 }
 async function renderPhoto(){
@@ -419,15 +420,16 @@ function renderAccount(){
   if (!me) a.innerHTML = `<span>¿Tienes invitación?</span><button class="pill" type="button" id="loginBtn">Entrar</button>`;
   else if (!member) a.innerHTML = `<span class="warn">Te falta el código de invitación.</span><button class="pill" type="button" id="joinBtn">Poner el código</button><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
   else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
-  $("hint").textContent = member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos solo los ven las personas invitadas." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
+  $("hint").textContent = member && me.admin ? "Cada puerta se abre a partir de su día. Como organizador, ves lo que guarda todo el mundo; cada persona solo ve lo suyo." : member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos son privados: solo los ves tú y quien organiza el calendario." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
 }
 function renderAll(){ renderAccount(); renderGrid(); renderFeed(); if (cur != null) { renderFamily(); renderPhoto(); } }
 async function setSession(s){
   if (!s) { me = null; member = false; entries = []; renderAll(); return; }
   if (me && me.id === s.user.id) return;
-  const { data } = await sb.from("miembros").select("nombre").maybeSingle();
+  let { data, error } = await sb.from("miembros").select("nombre, admin, grupo").maybeSingle();
+  if (error) ({ data } = await sb.from("miembros").select("nombre").maybeSingle());
   member = !!data;
-  me = { id: s.user.id, nombre: data ? data.nombre : s.user.email };
+  me = { id: s.user.id, nombre: data ? data.nombre : s.user.email, admin: !!(data && data.admin), grupo: data && data.grupo || null };
   if (member) {
     const { data: rows } = await sb.from("entradas").select("*").order("updated_at", { ascending: false });
     entries = rows || [];
