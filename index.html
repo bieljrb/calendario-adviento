@@ -280,7 +280,7 @@ function openDay(d){
   s.seen = true; save();
   $("dTitle").textContent = "Día " + d;
   $("dWhen").textContent = fmtDate(d).replace(/^./, c => c.toUpperCase());
-  $("opts").innerHTML = PLAN[d].map((a, i) => `<li><button class="opt" type="button" data-i="${i}" aria-pressed="${s.pick === i}"><span class="check"></span><span class="txt">${esc(a.t)}</span><span class="dur t${a.tier}">${fmtDur(a.m)}</span></button></li>`).join("");
+  $("opts").innerHTML = PLAN[d].map((a, i) => `<li><button class="opt" type="button" data-i="${i}" aria-pressed="${s.pick === i}"><span class="check"></span><span class="txt">${esc(a.t)}</span></button></li>`).join("");
   $("note").value = s.note || "";
   updateCard(); renderFamily(); renderPhoto();
   $("veil").classList.add("show");
