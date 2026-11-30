@@ -85,5 +85,5 @@ drop policy if exists "borro mis fotos" on storage.objects;
 create policy "borro mis fotos" on storage.objects for delete to authenticated
   using (bucket_id = 'fotos' and (storage.foldername(name))[1] = auth.uid()::text);
 
--- 7. Añade aquí a tu familia y amigos (correo en minúsculas). Repite la línea por persona.
+-- 7. Para invitar a la familia con un código, ejecuta después supabase-invitacion.sql.
 -- insert into public.miembros (email, nombre) values ('correo@ejemplo.com', 'Nombre');
