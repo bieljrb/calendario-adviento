@@ -166,15 +166,15 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
     <ul class="opts" id="opts"></ul>
     <label class="nl" for="note">¿Cómo ha ido? (opcional, para que lo compartas)</label>
     <textarea id="note" placeholder="Una frase, una sensación, una foto que hiciste…"></textarea>
-    <div class="photo" id="photoRow" hidden>
-      <label class="btn ghost file">Añadir una foto<input type="file" id="photoIn" accept="image/*"></label>
+    <div class="photo" id="photoRow">
+      <label class="btn ghost file" id="photoLbl">Añadir una foto<input type="file" id="photoIn" accept="image/*"></label>
+      <button class="btn ghost" id="photoLogin" type="button" hidden>Entra para añadir una foto</button>
       <img id="photoPrev" alt="Tu foto de hoy" hidden>
       <button class="btn ghost" id="photoDel" type="button" hidden>Quitar foto</button>
     </div>
     <p class="done-msg" id="doneMsg"></p>
     <div class="actions">
       <button class="btn primary" id="doneBtn" type="button" disabled>¡Hecho!</button>
-      <button class="btn ghost" id="shareBtn" type="button">Contárselo a la familia</button>
     </div>
     <div class="family" id="family" hidden></div>
   </div>
@@ -327,17 +327,6 @@ $("close").addEventListener("click", closeDay);
 $("veil").addEventListener("click", e => { if (e.target === $("veil")) closeDay(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("loginVeil").classList.contains("show")) closeLogin(); else if (cur) closeDay(); } });
 
-$("shareBtn").addEventListener("click", async () => {
-  const s = state[cur], a = s.pick != null ? PLAN[cur][s.pick] : null;
-  let text = `🎄 Calendario de Adviento, día ${cur}: `;
-  text += a ? (s.done ? `he hecho «${a.t}»` : `hoy voy a hacer «${a.t}»`) : "ya he abierto la puerta, ¿qué vais a elegir vosotros?";
-  if (s.note) text += `\n${s.note}`;
-  const url = location.href.split("?")[0].split("#")[0];
-  if (url.startsWith("http") && !/claude|claudeusercontent/.test(url)) text += `\n${url}`;
-  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
-  try { await navigator.clipboard.writeText(text); toast("Mensaje copiado. Pégalo en el grupo de la familia."); }
-  catch (e) { window.location.href = "https://wa.me/?text=" + encodeURIComponent(text); }
-});
 $("reset").addEventListener("click", () => {
   const b = $("reset");
   if (b.dataset.sure) { state = {}; save(); renderGrid(); b.textContent = "Borrar mis respuestas"; delete b.dataset.sure; toast("Respuestas borradas."); }
@@ -393,8 +382,11 @@ async function renderFeed(){
 }
 async function renderPhoto(){
   const row = $("photoRow");
-  row.hidden = !member;
-  if (!member || cur == null) return;
+  row.hidden = !sb;
+  $("photoLbl").hidden = !member; $("photoLogin").hidden = member;
+  $("photoLogin").textContent = me ? "Pon el código para añadir fotos" : "Entra para añadir una foto";
+  if (!member) { $("photoDel").hidden = $("photoPrev").hidden = true; return; }
+  if (cur == null) return;
   const p = (state[cur] || {}).foto;
   $("photoDel").hidden = !p; $("photoPrev").hidden = true;
   if (p) { await signUrls([p]); if (urls[p]) { $("photoPrev").src = urls[p]; $("photoPrev").hidden = false; } }
@@ -407,7 +399,7 @@ function renderAccount(){
   else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
   $("hint").textContent = member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos solo los ve la familia." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
 }
-function renderAll(){ renderAccount(); renderGrid(); renderFeed(); }
+function renderAll(){ renderAccount(); renderGrid(); renderFeed(); if (cur != null) { renderFamily(); renderPhoto(); } }
 async function setSession(s){
   if (!s) { me = null; member = false; entries = []; renderAll(); return; }
   if (me && me.id === s.user.id) return;
@@ -437,14 +429,19 @@ $("photoIn").addEventListener("change", async e => {
   const d = cur, s = state[d];
   toast("Subiendo la foto…");
   try {
-    const blob = await resizeImage(file);
-    const path = `${me.id}/dia${d}-${Date.now()}.jpg`;
-    const { error } = await sb.storage.from("fotos").upload(path, blob, { contentType: "image/jpeg" });
+    let blob;
+    try { blob = await resizeImage(file); } catch (e) { blob = null; }
+    if (!blob) { if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast("Este formato de foto no se puede usar. Prueba con una JPG o PNG."); return; } blob = file; }
+    if (blob.size > 5242880) { toast("La foto es demasiado grande (máximo 5 MB)."); return; }
+    const ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+    const path = `${me.id}/dia${d}-${Date.now()}.${ext}`;
+    const { error } = await sb.storage.from("fotos").upload(path, blob, { contentType: blob.type || "image/jpeg" });
     if (error) throw error;
     if (s.foto) sb.storage.from("fotos").remove([s.foto]);
     s.foto = path; save(); push(d); toast("¡Foto guardada!"); renderPhoto();
-  } catch (err) { console.warn(err); toast("No se ha podido subir la foto."); }
+  } catch (err) { console.warn(err); toast("No se ha podido subir la foto: " + (err.message || err)); }
 });
+$("photoLogin").addEventListener("click", () => openLogin(me ? "join" : "in"));
 $("photoDel").addEventListener("click", () => { const s = state[cur]; if (!s || !s.foto) return; sb.storage.from("fotos").remove([s.foto]); s.foto = undefined; save(); push(cur); renderPhoto(); });
 const ERR = m => /Invalid login/i.test(m) ? "Correo o contraseña incorrectos." : /already registered/i.test(m) ? "Ya hay una cuenta con ese correo. Pulsa Entrar." : /Password should be/i.test(m) ? "La contraseña debe tener al menos 6 caracteres." : /not confirmed/i.test(m) ? "Falta confirmar el correo." : "No ha funcionado: " + m;
 let mode = "in";
