@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calendario de Adviento</title>
 <meta name="description" content="24 días, 5 pequeños planes cada día para conectar con lo que importa.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://aqaflryyurepqypafvfg.supabase.co; connect-src 'self' https://aqaflryyurepqypafvfg.supabase.co wss://aqaflryyurepqypafvfg.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0a1830">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -248,7 +250,7 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
 
 <script src="actividades.js"></script>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="vendor/supabase-2.119.0.js"></script>
 <script>
 {
 const YEAR = 2026;
@@ -577,7 +579,7 @@ $("revVeil").addEventListener("click", async e => {
   if (error) { toast(error.message); } else { toast(ok ? `Aprobada: aparecerá el ${fmtDate(data)}.` : "Propuesta rechazada."); }
   await loadPend(); await loadProps();
 });
-const ERR = m => /Invalid login/i.test(m) ? (byMail || mode !== "in" ? "Correo o contraseña incorrectos." : "Nombre o contraseña incorrectos.") : /already registered/i.test(m) ? "Ya hay una cuenta con ese correo. Pulsa Entrar." : /Password should|weak/i.test(m) ? "La contraseña es demasiado débil: usa al menos 8 caracteres, con una minúscula, una mayúscula, un número y un símbolo." : /not confirmed/i.test(m) ? "Falta confirmar el correo." : "No ha funcionado: " + m;
+const ERR = m => /Demasiados intentos|completo|nombre ya lo usa/i.test(m) ? m + "." : /Invalid login/i.test(m) ? (byMail || mode !== "in" ? "Correo o contraseña incorrectos." : "Nombre o contraseña incorrectos.") : /already registered/i.test(m) ? "Ya hay una cuenta con ese correo. Pulsa Entrar." : /Password should|weak/i.test(m) ? "La contraseña es demasiado débil: usa al menos 8 caracteres, con una minúscula, una mayúscula, un número y un símbolo." : /not confirmed/i.test(m) ? "Falta confirmar el correo." : "No ha funcionado: " + m;
 let mode = "in";
 let byMail = false;
 function setMode(m){

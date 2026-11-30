@@ -20,6 +20,9 @@ Con Supabase cada persona invitada tiene su cuenta, ve lo que eligen los demás 
 5. Ejecuta `supabase-propuestas.sql` para que cada persona pueda proponer actividades. Se colocan en días aún cerrados y nadie ve quién las propuso salvo el admin. Con `supabase-aprobar.sql` quedan pendientes hasta que el admin las aprueba desde el botón «Revisar propuestas».
 6. Opcional: `supabase-limite.sql` limita el calendario a 50 personas (cámbialo en el archivo).
 7. `supabase-nombre.sql`: nombres únicos y entrada con nombre y contraseña (la web solo obtiene el correo si la contraseña es correcta).
-8. Rellena `config.js` con la Project URL y la anon public key (Project Settings → API).
+8. `supabase-seguridad.sql`: límite de intentos, máximo de fotos por persona y permisos cerrados. Ejecútalo el último.
+9. Rellena `config.js` con la Project URL y la anon public key (Project Settings → API).
 
 Los datos no están en este repositorio: solo las personas que entraron con el código (tabla `miembros`) pueden leerlos; el código vive en una tabla privada de Supabase, no aquí, y las fotos están en un bucket privado con enlaces que caducan en una hora.
+
+Más detalle (infraestructura, credenciales y riesgos) en [DOCUMENTACION.md](DOCUMENTACION.md).
