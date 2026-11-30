@@ -23,7 +23,8 @@ Con Supabase cada persona invitada tiene su cuenta, ve lo que eligen los demás 
 8. `supabase-seguridad.sql`: límite de intentos, máximo de fotos por persona y permisos cerrados. Ejecútalo el último.
 9. `supabase-amigos.sql`: solicitudes de amistad; los amigos aceptados se ven lo que guardan.
 10. `supabase-bloqueos.sql`: el admin ve y desbloquea cuentas bloqueadas por intentos fallidos.
-11. Rellena `config.js` con la Project URL y la anon public key (Project Settings → API).
+11. `supabase-amigos-arreglo.sql`: las solicitudes a nombres que aún no existían llegan cuando esa persona se registra.
+12. Rellena `config.js` con la Project URL y la anon public key (Project Settings → API).
 
 Los datos no están en este repositorio: solo las personas que entraron con el código (tabla `miembros`) pueden leerlos; el código vive en una tabla privada de Supabase, no aquí, y las fotos están en un bucket privado con enlaces que caducan en una hora.
 

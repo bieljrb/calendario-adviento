@@ -49,6 +49,7 @@ Estado a 1 de diciembre de 2026. Este documento no contiene contraseñas, el có
 9. `supabase-amigos.sql`: tabla `conexiones` y funciones `pedir_amistad()`, `mis_amigos()`, `responder_amistad()` y `quitar_amistad()`; amplía `puede_ver()` con los amigos aceptados.
 
 10. `supabase-bloqueos.sql`: funciones de admin `bloqueos()` y `desbloquear()`.
+11. `supabase-amigos-arreglo.sql`: las solicitudes enviadas a un nombre que aún no existía llegan a esa persona en cuanto se registra con ese nombre.
 
 Todos se pueden volver a ejecutar sin romper nada. El 8 y el 9 vuelven a definir funciones de los anteriores, así que, si se repite alguno de los anteriores, hay que repetir también el 8 y el 9 después, en ese orden.
 
