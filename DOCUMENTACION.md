@@ -56,6 +56,7 @@ Estado a 1 de diciembre de 2026. Este documento no contiene contraseñas, el có
 13. `supabase-varias.sql`: columna `elegidas` (lista de {día de origen, actividad}) con migración de lo guardado, validación en el servidor, y reserva fija del día 11 (actividad larga) frente a propuestas.
 14. `supabase-horas.sql`: columnas `registrado`, `ultima_visita` (abrió la web con sesión) y `ultima_actividad` (guardó algo) en `miembros`, en hora de España y rellenadas solas.
 15. `supabase-clave.sql`: función `admin_nueva_clave()` para que el admin ponga contraseñas provisionales.
+16. `supabase-personas.sql`: función `admin_personas()` con la lista de quién se ha unido (solo admin).
 
 Todos se pueden volver a ejecutar sin romper nada. El 8 y el 9 vuelven a definir funciones de los anteriores, así que, si se repite alguno de los anteriores, hay que repetir también el 8 y el 9 después, en ese orden.
 
@@ -119,6 +120,7 @@ Riesgos que quedan y cómo se mitigan:
 No existe una web imposible de hackear. Esta tiene muy poca superficie: no hay servidor propio, los datos están protegidos por reglas en la base de datos y no por la web, y lo único público es el código y las actividades. Para unas 50 personas de confianza, el riesgo es bajo.
 
 ## 6. Tareas habituales del admin
+- **Ver quién se ha unido y añadirle como amigo:** botón «Cuentas» → «Personas» → «Añadir». Solo lo ve el admin.
 - **Contraseña olvidada:** botón «Cuentas» → «Contraseña provisional». Díselo en privado; la persona la cambia con «Cambiar contraseña». (No hay recuperación por correo porque el correo gratuito de Supabase solo llega al equipo del proyecto.) Si eres tú quien la ha olvidado, usa el SQL del apartado siguiente.
 - **Desbloquear a alguien:** botón «Bloqueos» de la web y «Desbloquear». También desde Table Editor → `intentos`: borra las filas con su nombre en minúsculas (tipo `entrar`) o con su id de cuenta (tipo `codigo`).
 - **Invitar a alguien:** pasarle el enlace y el código.

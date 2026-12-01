@@ -277,7 +277,9 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
   <div class="card">
     <button class="x" id="bClose" type="button" aria-label="Cerrar">×</button>
     <h2 id="bTitle">Cuentas</h2>
-    <h3 style="font:400 22px 'DM Serif Display',Georgia,serif;margin:6px 0 8px">Contraseña provisional</h3>
+    <h3 style="font:400 22px 'DM Serif Display',Georgia,serif;margin:6px 0 8px">Personas</h3>
+    <div id="persList"><p class="small">Cargando…</p></div>
+    <h3 style="font:400 22px 'DM Serif Display',Georgia,serif;margin:18px 0 8px">Contraseña provisional</h3>
     <p class="small" style="margin:0 0 8px">Para quien la haya olvidado: pon su nombre y una contraseña, díselo en privado y que la cambie al entrar.</p>
     <form class="login" id="tmpForm">
       <input type="text" id="tmpName" placeholder="Nombre" autocomplete="off" maxlength="40">
@@ -682,11 +684,36 @@ const hhmm = t => new Date(t).toLocaleTimeString("es-ES", { hour: "2-digit", min
 function drawBl(){
   $("blList").innerHTML = blList.length ? blList.map((b, i) => `<div class="amrow"><b>${esc(b.quien)}</b><span class="meta">${b.tipo === "entrar" ? "contraseña" : "código"} · ${+b.intentos} fallo${+b.intentos === 1 ? "" : "s"}${b.bloqueado ? " · bloqueado hasta las " + hhmm(b.hasta) : ""}</span><button type="button" class="${b.bloqueado ? "ok" : ""}" data-i="${i}">Desbloquear</button></div>`).join("") : '<p class="small">No hay intentos fallidos en la última hora.</p>';
 }
-async function openBl(){ drawBl(); $("blVeil").classList.add("show"); await loadBl(); drawBl(); }
+let persons = [];
+const fmtWhen = s => { if (!s) return ""; const d = new Date(String(s).replace(" ", "T")); return isNaN(d) ? "" : d.toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+async function loadPersons(){
+  const { data, error } = await sb.rpc("admin_personas");
+  persons = error ? null : (data || []);
+  if (error) console.warn(error);
+}
+function drawPersons(){
+  if (persons === null) { $("persList").innerHTML = '<p class="small">Falta ejecutar supabase-personas.sql.</p>'; return; }
+  const rel = n => { const f = friends.find(x => String(x.nombre).toLowerCase() === String(n).toLowerCase()); return f ? f.tipo : null; };
+  $("persList").innerHTML = persons.length ? persons.map((p, i) => {
+    const r = rel(p.nombre), when = fmtWhen(p.registrado);
+    const right = r === "amigo" ? '<span class="meta">Amigos</span>' : r === "enviada" ? '<span class="meta">Solicitud enviada</span>' : r === "recibida" ? '<span class="meta">Te ha enviado solicitud (mira «Amigos»)</span>' : `<button type="button" class="ok" data-p="${i}">Añadir</button>`;
+    return `<div class="amrow"><b>${esc(p.nombre)}</b><span class="meta">${when ? "se unió el " + esc(when) : ""}</span>${right}</div>`;
+  }).join("") : '<p class="small">Todavía no se ha unido nadie más.</p>';
+}
+async function openBl(){ drawBl(); drawPersons(); $("blVeil").classList.add("show"); await Promise.all([loadBl(), loadPersons(), loadFriends()]); drawBl(); drawPersons(); }
 function closeBl(){ $("blVeil").classList.remove("show"); }
 $("bClose").addEventListener("click", closeBl);
 $("blVeil").addEventListener("click", async e => {
   if (e.target === $("blVeil")) return closeBl();
+  const pb = e.target.closest("button[data-p]");
+  if (pb) {
+    const p = persons && persons[+pb.dataset.p]; if (!p) return;
+    pb.disabled = true;
+    const { error } = await sb.rpc("pedir_amistad", { nombre: p.nombre });
+    toast(error ? error.message : `Solicitud enviada a ${p.nombre}.`);
+    await loadFriends(); drawPersons(); renderAccount(); await reloadEntries();
+    return;
+  }
   const b = e.target.closest("button[data-i]"); if (!b) return;
   const x = blList[+b.dataset.i]; if (!x) return;
   b.disabled = true;
