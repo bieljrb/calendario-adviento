@@ -117,6 +117,30 @@ label.nl{display:block;margin-top:14px;font-weight:700;color:#6d5d4b;font-size:1
 .post .who{font-weight:700}.post .who span{font-weight:400;color:var(--muted)}
 .post p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .post img{display:block;max-width:100%;max-height:360px;border-radius:10px;margin-top:8px}
+.feedSub{text-align:center;color:var(--muted);margin:-4px auto 18px;max-width:32em;font-size:15px}
+.fday{margin:0 0 22px}
+.fday h3{display:flex;align-items:center;gap:10px;font:400 20px/1.2 "DM Serif Display",Georgia,serif;color:var(--gold);margin:0 0 10px}
+.fday h3::after{content:"";flex:1;height:1px;background:var(--win2)}
+.fday h3 small{font:600 14px/1 "Lora",serif;color:var(--muted)}
+.fday ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.fcard{background:#fffbf2;color:var(--ink);border-radius:16px;padding:14px 16px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.fcard.mine{box-shadow:0 0 0 3px var(--gold),0 6px 18px rgba(0,0,0,.25)}
+.fhead{display:flex;align-items:center;gap:10px}
+.fav{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:400 19px/1 "DM Serif Display",Georgia,serif;background:var(--win2);color:var(--snow)}
+.mine .fav{background:var(--gold);color:var(--ink)}
+.fname{font-weight:700;line-height:1.2}
+.fwhen{display:block;font-size:13px;font-weight:400;color:#5a6a88}
+.fbadge{margin-left:auto;flex:none;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#efe4cc;color:#5a4a2a}
+.fbadge.ok{background:#2f7a4f;color:#fff}
+.facts{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.facts li{padding-left:22px;position:relative}
+.facts li::before{content:"★";position:absolute;left:2px;color:var(--amber)}
+.fnote{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--amber);background:#f7eedb;border-radius:0 10px 10px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-style:italic}
+.fphoto{display:block;padding:0;border:0;background:none;margin-top:10px;cursor:zoom-in;width:100%}
+.fphoto img{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+.fphoto.big{cursor:zoom-out}.fphoto.big img{max-height:none;object-fit:contain}
+.fedit{margin-top:10px;font:600 14px/1 "Lora",serif;padding:8px 14px;border-radius:999px;border:0;background:var(--ink);color:var(--snow);cursor:pointer}
+.fempty{text-align:center;color:var(--muted)}
 .family{margin-top:20px;padding-top:16px;border-top:2px dashed var(--paper2)}
 .family h3{font-size:24px;color:var(--ink)}
 .family .post{background:#fffbf2;box-shadow:inset 0 0 0 2px var(--paper2);color:var(--ink)}
@@ -187,7 +211,7 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
   <div id="banner"></div>
   <div class="grid" id="grid"></div>
   <p class="hint" id="hint">Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.</p>
-  <section class="feed" id="feed" hidden><h2 id="feedTitle">Lo que van haciendo los demás</h2><ul id="feedList"></ul></section>
+  <section class="feed" id="feed" hidden><h2 id="feedTitle">Lo que vais haciendo</h2><p class="feedSub" id="feedSub"></p><div id="feedList"></div></section>
   <footer>Hecho con cariño para vosotros · <button id="reset" type="button">Borrar mis respuestas</button></footer>
 </main>
 
@@ -562,15 +586,42 @@ async function renderFamily(){
   await signUrls(list.map(e => e.foto));
   if (cur === d && list.some(e => e.foto)) box.innerHTML = `<h3>${me.admin ? "Los demás" : "Tus amigos"}, este día</h3><ul>${list.map(e => postHTML(e)).join("")}</ul>`;
 }
+function ago(t){
+  const m = Math.round((Date.now() - new Date(t)) / 60000);
+  if (!t || isNaN(m)) return "";
+  if (m < 1) return "ahora mismo";
+  if (m < 60) return "hace " + m + " min";
+  const h = Math.round(m / 60); if (h < 24) return "hace " + h + " h";
+  const d = Math.round(h / 24); return d === 1 ? "ayer" : "hace " + d + " días";
+}
+function feedCard(e){
+  const mine = e.user_id === me.id, list = pickTexts(e);
+  const name = mine ? "Tú" : e.nombre || "Alguien";
+  const img = e.foto && urls[e.foto] && urls[e.foto].startsWith("https://") ? `<button class="fphoto" type="button" aria-label="Ampliar foto"><img src="${esc(urls[e.foto])}" alt="Foto de ${esc(name)}" loading="lazy"></button>` : "";
+  return `<li class="fcard${mine ? " mine" : ""}"><div class="fhead"><span class="fav" aria-hidden="true">${esc((mine ? me.nombre : name).trim().charAt(0).toUpperCase() || "?")}</span><span class="fname">${esc(name)}<span class="fwhen">${esc(ago(e.updated_at))}</span></span><span class="fbadge${e.hecho ? " ok" : ""}">${e.hecho ? "✓ Hecho" : "Elegido"}</span></div>`
+    + (list.length ? `<ul class="facts">${list.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "")
+    + (e.mensaje ? `<p class="fnote">${esc(e.mensaje)}</p>` : "") + img
+    + (mine && isOpen(e.dia) ? `<button class="fedit" type="button" data-dia="${e.dia}">Editar mi día ${e.dia}</button>` : "") + `</li>`;
+}
 async function renderFeed(){
   const f = $("feed");
-  if (!social()) { f.hidden = true; return; }
-  const list = entries.filter(e => e.user_id !== me.id && (e.hecho || e.mensaje || e.foto)).slice(0, 12);
+  if (!member || !me) { f.hidden = true; return; }
+  const soc = social();
+  const list = entries.filter(e => (e.user_id === me.id || soc) && (e.hecho || e.mensaje || e.foto || pickTexts(e).length)).slice(0, 40);
   f.hidden = false;
-  $("feedTitle").textContent = me.admin ? "Lo que van haciendo los demás" : "Lo que van haciendo tus amigos";
-  const draw = () => $("feedList").innerHTML = list.length ? list.map(e => postHTML(e, true)).join("") : `<li class="post"><p>Aquí aparecerá lo que vayan guardando los demás.</p></li>`;
+  $("feedTitle").textContent = soc ? (me.admin ? "Lo que vais haciendo" : "Lo que hacéis tú y tus amigos") : "Lo que has guardado";
+  $("feedSub").textContent = soc ? "Lo tuyo aparece marcado como «Tú». Lo más reciente, arriba." : "Cuando aceptes a alguien como amigo, aquí verás también lo suyo.";
+  const days = [...new Set(list.map(e => e.dia))].sort((a, b) => b - a);
+  const draw = () => $("feedList").innerHTML = list.length ? days.map(d => {
+    const items = list.filter(e => e.dia === d).sort((a, b) => (b.user_id === me.id) - (a.user_id === me.id) || new Date(b.updated_at) - new Date(a.updated_at));
+    return `<section class="fday"><h3>Día ${d} <small>${esc(fmtDate(d))}</small></h3><ul>${items.map(feedCard).join("")}</ul></section>`;
+  }).join("") : `<p class="fempty">Cuando guardes un día, aparecerá aquí${soc ? ", junto con lo de los demás" : ""}.</p>`;
   draw(); await signUrls(list.map(e => e.foto)); draw();
 }
+$("feedList").addEventListener("click", ev => {
+  const ph = ev.target.closest(".fphoto"); if (ph) { ph.classList.toggle("big"); return; }
+  const ed = ev.target.closest(".fedit"); if (ed) openDay(+ed.dataset.dia);
+});
 async function renderPhoto(){
   const row = $("photoRow");
   row.hidden = !sb;
