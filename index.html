@@ -863,7 +863,7 @@ let persons = [];
 const fmtWhen = s => { if (!s) return ""; const d = new Date(String(s).replace(" ", "T")); return isNaN(d) ? "" : d.toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
 async function loadPersons(){
   const { data, error } = await sb.rpc("admin_personas");
-  persons = error ? null : (data || []);
+  persons = error ? null : (data || []).slice().sort((a, b) => String(b.registrado || "").localeCompare(String(a.registrado || "")));
   if (error) console.warn(error);
 }
 function drawPersons(){
