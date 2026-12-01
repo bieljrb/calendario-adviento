@@ -224,6 +224,7 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
       </div>
       <p class="small" id="lSmall">La primera vez, pulsa «crear cuenta»: te pediremos tu correo, tu nombre y el código que te han pasado. Después entrarás solo con tu nombre y tu contraseña.</p>
       <p class="small" id="lPwHint" hidden>La contraseña necesita al menos 8 caracteres, con una minúscula, una mayúscula, un número y un símbolo (por ejemplo: Nieve-2026).</p>
+      <button id="lForgot" type="button" style="all:unset;cursor:pointer;text-decoration:underline;font-size:14px;color:#4a5a78;padding:10px 0;margin-right:16px">¿Has olvidado la contraseña?</button>
       <button id="lByMail" type="button" style="all:unset;cursor:pointer;text-decoration:underline;font-size:14px;color:#4a5a78;padding:10px 0">Entrar con mi correo</button>
     </form>
   </div>
@@ -275,9 +276,30 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
 <div class="veil" id="blVeil" role="dialog" aria-modal="true" aria-labelledby="bTitle">
   <div class="card">
     <button class="x" id="bClose" type="button" aria-label="Cerrar">×</button>
-    <h2 id="bTitle">Cuentas bloqueadas</h2>
+    <h2 id="bTitle">Cuentas</h2>
+    <h3 style="font:400 22px 'DM Serif Display',Georgia,serif;margin:6px 0 8px">Contraseña provisional</h3>
+    <p class="small" style="margin:0 0 8px">Para quien la haya olvidado: pon su nombre y una contraseña, díselo en privado y que la cambie al entrar.</p>
+    <form class="login" id="tmpForm">
+      <input type="text" id="tmpName" placeholder="Nombre" autocomplete="off" maxlength="40">
+      <input type="text" id="tmpPass" placeholder="Contraseña provisional (p. ej. Nieve-2026)" autocomplete="off">
+      <div class="actions" style="margin-top:0"><button class="btn primary" type="submit">Poner contraseña</button></div>
+    </form>
+    <h3 style="font:400 22px 'DM Serif Display',Georgia,serif;margin:18px 0 8px">Bloqueos</h3>
     <p class="lead">Tras 5 intentos fallidos en una hora, el acceso por nombre (o el código de invitación) se bloquea una hora. Aquí ves los fallos de la última hora y puedes desbloquear.</p>
     <div id="blList"></div>
+  </div>
+</div>
+<div class="veil" id="pwVeil" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+  <div class="card">
+    <button class="x" id="pwClose" type="button" aria-label="Cerrar">×</button>
+    <h2 id="pwTitle">Cambiar contraseña</h2>
+    <form class="login" id="pwForm">
+      <input type="password" id="pw1" placeholder="Contraseña nueva" autocomplete="new-password">
+      <input type="password" id="pw2" placeholder="Repítela" autocomplete="new-password">
+      <p class="small" style="margin:0">Al menos 8 caracteres, con una minúscula, una mayúscula, un número y un símbolo.</p>
+      <p class="err" id="pwErr" role="alert"></p>
+      <div class="actions" style="margin-top:0"><button class="btn primary" type="submit">Guardar contraseña</button></div>
+    </form>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -462,7 +484,7 @@ $("doneBtn").addEventListener("click", async () => {
 });
 $("close").addEventListener("click", closeDay);
 $("veil").addEventListener("click", e => { if (e.target === $("veil")) closeDay(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("loginVeil").classList.contains("show")) closeLogin(); else if ($("propVeil").classList.contains("show")) closeProp(); else if ($("revVeil").classList.contains("show")) closeRev(); else if ($("amVeil").classList.contains("show")) closeAm(); else if ($("blVeil").classList.contains("show")) closeBl(); else if (cur) closeDay(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("loginVeil").classList.contains("show")) closeLogin(); else if ($("propVeil").classList.contains("show")) closeProp(); else if ($("revVeil").classList.contains("show")) closeRev(); else if ($("amVeil").classList.contains("show")) closeAm(); else if ($("blVeil").classList.contains("show")) closeBl(); else if ($("pwVeil").classList.contains("show")) $("pwVeil").classList.remove("show"); else if (cur) closeDay(); } });
 
 $("reset").addEventListener("click", () => {
   const b = $("reset");
@@ -546,7 +568,7 @@ function renderAccount(){
   if (!sb) { a.innerHTML = ""; return; }
   if (!me) a.innerHTML = `<span>¿Tienes invitación?</span><button class="pill" type="button" id="loginBtn">Entrar</button>`;
   else if (!member) a.innerHTML = `<span class="warn">Te falta el código de invitación.</span><button class="pill" type="button" id="joinBtn">Poner el código</button><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
-  else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill" type="button" id="amBtn">Amigos${friendsIn ? ` (${friendsIn})` : ""}</button><button class="pill" type="button" id="propBtn">Proponer actividad</button>${me.admin ? `<button class="pill ghost" type="button" id="blBtn">Bloqueos${blocked ? ` (${blocked})` : ""}</button>` : ""}${me.admin ? `<button class="pill ghost" type="button" id="revBtn">Revisar propuestas${pend ? ` (${pend})` : ""}</button>` : ""}<button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
+  else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill" type="button" id="amBtn">Amigos${friendsIn ? ` (${friendsIn})` : ""}</button><button class="pill" type="button" id="propBtn">Proponer actividad</button>${me.admin ? `<button class="pill ghost" type="button" id="blBtn">Cuentas${blocked ? ` (${blocked} bloqueo${blocked === 1 ? "" : "s"})` : ""}</button>` : ""}${me.admin ? `<button class="pill ghost" type="button" id="revBtn">Revisar propuestas${pend ? ` (${pend})` : ""}</button>` : ""}<button class="pill ghost" type="button" id="pwBtn">Cambiar contraseña</button><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
   $("hint").textContent = member && me.admin ? "Cada puerta se abre a partir de su día. Como organizador, ves lo que guarda todo el mundo; cada persona ve lo suyo y lo de sus amigos." : member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos son privados: solo los ves tú, tus amigos y quien organiza el calendario." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
 }
 function renderAll(){ renderAccount(); renderGrid(); renderFeed(); if (cur != null) { renderFamily(); renderPhoto(); } }
@@ -672,6 +694,27 @@ $("blVeil").addEventListener("click", async e => {
   toast(error ? error.message : "Desbloqueado.");
   await loadBl(); drawBl();
 });
+$("pwClose").addEventListener("click", () => $("pwVeil").classList.remove("show"));
+$("pwVeil").addEventListener("click", e => { if (e.target === $("pwVeil")) $("pwVeil").classList.remove("show"); });
+$("pwForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const a = $("pw1").value, b = $("pw2").value;
+  if (!strong(a)) { $("pwErr").textContent = "La contraseña necesita al menos 8 caracteres, con una minúscula, una mayúscula, un número y un símbolo."; return; }
+  if (a !== b) { $("pwErr").textContent = "Las dos contraseñas no coinciden."; return; }
+  $("pwErr").textContent = "Un momento…";
+  const { error } = await sb.auth.updateUser({ password: a });
+  if (error) { $("pwErr").textContent = ERR(error.message); return; }
+  $("pwVeil").classList.remove("show"); toast("Contraseña cambiada.");
+});
+$("tmpForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const nombre = $("tmpName").value.trim(), clave = $("tmpPass").value;
+  if (!nombre || !clave) { toast("Escribe el nombre y la contraseña provisional."); return; }
+  const { error } = await sb.rpc("admin_nueva_clave", { nombre, clave });
+  if (error) { toast(error.message); return; }
+  $("tmpName").value = $("tmpPass").value = ""; toast(`Hecho: ${nombre} ya puede entrar con esa contraseña.`);
+  await loadBl(); drawBl();
+});
 async function loadFriends(){
   if (!sb || !member) { friends = []; friendsIn = 0; return; }
   const { data, error } = await sb.rpc("mis_amigos");
@@ -724,7 +767,7 @@ function setMode(m){
   $("lEmail").hidden = join || (inn && !byMail);
   $("lPass").hidden = join;
   $("lUp").hidden = !inn;
-  $("lByMail").hidden = !inn;
+  $("lByMail").hidden = !inn; $("lForgot").hidden = !inn;
   $("lByMail").textContent = byMail ? "Entrar con mi nombre" : "Entrar con mi correo";
   $("lPwHint").hidden = !up;
   $("lIn").textContent = inn ? "Entrar" : up ? "Crear cuenta" : "Unirme";
@@ -779,6 +822,7 @@ async function doAuth(){
   }
   closeLogin(); toast("¡Bienvenido!");
 }
+$("lForgot").addEventListener("click", () => { $("lErr").textContent = "Pídele a quien organiza el calendario una contraseña provisional. Después, al entrar, cámbiala en «Cambiar contraseña»."; });
 $("lByMail").addEventListener("click", () => { byMail = !byMail; $("lErr").textContent = ""; setMode("in"); (byMail ? $("lEmail") : $("lUser")).focus(); });
 $("loginForm").addEventListener("submit", e => { e.preventDefault(); doAuth(); });
 $("lUp").addEventListener("click", () => { $("lErr").textContent = ""; setMode("up"); $("lEmail").focus(); });
@@ -790,6 +834,7 @@ $("account").addEventListener("click", async e => {
   if (e.target.id === "propBtn") openProp();
   if (e.target.id === "amBtn") openAm();
   if (e.target.id === "blBtn") openBl();
+  if (e.target.id === "pwBtn") { $("pw1").value = $("pw2").value = ""; $("pwErr").textContent = ""; $("pwVeil").classList.add("show"); setTimeout(() => $("pw1").focus(), 50); }
   if (e.target.id === "revBtn") openRev();
   if (e.target.id === "logoutBtn") { await sb.auth.signOut(); toast("Has salido."); }
 });

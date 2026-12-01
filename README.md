@@ -27,7 +27,8 @@ Con Supabase cada persona invitada tiene su cuenta, ve lo que eligen los demás 
 12. `supabase-libre.sql`: sexta opción «a mi manera» con texto propio.
 13. `supabase-varias.sql`: varias actividades por día y de días anteriores.
 14. `supabase-horas.sql`: hora de registro, última visita y última actividad en `miembros`.
-15. Rellena `config.js` con la Project URL y la anon public key (Project Settings → API).
+15. `supabase-clave.sql`: el admin pone contraseñas provisionales a quien las olvide.
+16. Rellena `config.js` con la Project URL y la anon public key (Project Settings → API).
 
 Los datos no están en este repositorio: solo las personas que entraron con el código (tabla `miembros`) pueden leerlos; el código vive en una tabla privada de Supabase, no aquí, y las fotos están en un bucket privado con enlaces que caducan en una hora.
 
