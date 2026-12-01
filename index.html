@@ -99,6 +99,8 @@ h1{font:400 clamp(34px,6.4vw,56px)/1.05 "DM Serif Display",Georgia,serif;margin:
 .btn.ghost{background:var(--paper2);color:var(--ink)}
 textarea{width:100%;margin-top:10px;font:16px/1.4 "Lora",serif;padding:10px 12px;border-radius:12px;border:2px solid var(--paper2);background:#fff;color:var(--ink);resize:vertical;min-height:64px}
 textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
+#note{min-height:120px;resize:none;overflow:hidden}
+#own{resize:none;overflow:hidden}
 label.nl{display:block;margin-top:14px;font-weight:700;color:#6d5d4b;font-size:14px}
 .account{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;align-items:center;margin:14px 0 0;font-weight:600;color:var(--muted)}
 .account b{color:var(--snow)}
@@ -422,6 +424,7 @@ function openDay(d){
   $("prevBox").open = draft.picks.some(k => parseKey(k).d !== d);
   $("own").value = draft.own;
   $("note").value = draft.note;
+  requestAnimationFrame(() => { grow($("own")); grow($("note")); });
   updateCard(); renderFamily(); renderPhoto();
   $("veil").classList.add("show");
   document.body.style.overflow = "hidden";
@@ -467,8 +470,9 @@ $("veil").addEventListener("click", e => {
   updateCard();
   if (k === keyOf(cur, 5) && draft.picks.includes(k)) $("own").focus();
 });
-$("note").addEventListener("input", e => { draft.note = e.target.value; updateCard(); });
-$("own").addEventListener("input", e => { draft.own = e.target.value; updateCard(); });
+function grow(el){ el.style.height = "auto"; el.style.height = (el.scrollHeight + 4) + "px"; }
+$("note").addEventListener("input", e => { draft.note = e.target.value; updateCard(); grow(e.target); });
+$("own").addEventListener("input", e => { draft.own = e.target.value; updateCard(); grow(e.target); });
 $("doneBtn").addEventListener("click", async () => {
   const d = cur, s = state[d], first = !s.done;
   saving = true; updateCard();
