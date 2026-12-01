@@ -489,7 +489,7 @@ $("doneBtn").addEventListener("click", async () => {
     const own = hasOwn();
     Object.assign(s, { picks: draft.picks.slice(), pick: undefined, own: own ? draft.own.trim() : undefined, note: draft.note, done: true, foto });
     save();
-    if (sb && member) { const ok = await push(d); if (!ok) throw new Error("no se ha podido guardar en la nube"); }
+    if (sb && member) { const ok = await push(d); if (!ok) throw new Error(explainPush(pushError)); }
     if (draft.url) URL.revokeObjectURL(draft.url);
     Object.assign(draft, { blob: null, url: null, removeFoto: false });
     toast("Guardado"); renderProgress(); renderPhoto(); if (first) burst();
@@ -523,13 +523,20 @@ function pickTexts(e){
 }
 const actText = e => e.actividad === 5 ? (typeof e.actividad_libre === "string" && e.actividad_libre ? e.actividad_libre : "Algo a su manera") : e.actividad != null && PLAN[e.dia] && PLAN[e.dia][e.actividad] ? PLAN[e.dia][e.actividad].t : "";
 const timers = {};
+let pushError = "";
+function explainPush(m){
+  if (/row-level security/i.test(m)) return "este día todavía no está abierto o tu cuenta aún no tiene el código (" + m + ")";
+  if (/Actividad no válida|Como mucho 8/i.test(m)) return m;
+  if (/column .* does not exist|schema cache/i.test(m)) return "falta ejecutar algún SQL en Supabase (" + m + ")";
+  return "error de la nube: " + (m || "sin conexión");
+}
 async function push(d){
   if (!sb || !member) return false;
   {
     const s = state[d] || {};
     const row = { user_id: me.id, nombre: me.nombre, dia: d, actividad: (() => { const t = picksOf(d).map(parseKey).find(x => x.d === d); return t ? t.i : null; })(), elegidas: picksOf(d).map(parseKey), actividad_libre: picksOf(d).includes(keyOf(d, 5)) ? (s.own || null) : null, hecho: !!s.done, mensaje: s.note || null, foto: s.foto || null, updated_at: new Date().toISOString() };
     const { data, error } = await sb.from("entradas").upsert(row, { onConflict: "user_id,dia" }).select().single();
-    if (error) { console.warn(error); return false; }
+    if (error) { console.warn(error); pushError = [error.message, error.details, error.hint, error.code].filter(Boolean).join(" · "); return false; }
     entries = entries.filter(e => !(e.user_id === me.id && e.dia === d)); entries.unshift(data); renderFeed();
     return true;
   }
