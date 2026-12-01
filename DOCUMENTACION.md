@@ -9,7 +9,7 @@ Estado a 1 de diciembre de 2026. Este documento no contiene contraseñas, el có
 **Sin cuenta.** Cualquiera con el enlace ve el calendario, abre las ventanas del día y elige una actividad. Lo que elige se guarda solo en su navegador.
 
 **Con cuenta** (hace falta el código de invitación):
-- Elegir actividad, escribir una nota y subir una foto, todo con un solo botón «Guardar».
+- Elegir actividad (o la sexta opción, «a mi manera», con texto propio de hasta 200 caracteres), escribir una nota y subir una foto, todo con un solo botón «Guardar».
 - Lo guardado se sincroniza entre dispositivos.
 - Cada persona solo ve lo suyo y lo de sus amigos. El organizador (admin) ve lo de todos.
 - «Amigos»: se envía una solicitud por el nombre con el que entra la otra persona; si la acepta, las dos ven las entradas y fotos de la otra. Se puede quitar en cualquier momento. Enviar una solicitud a un nombre que no existe responde igual, así que no sirve para averiguar quién está dentro. Máximo 20 solicitudes sin responder y 30 al día por persona. (La columna `grupo` de `miembros` sigue funcionando si algún día se quiere usar.)
@@ -50,6 +50,7 @@ Estado a 1 de diciembre de 2026. Este documento no contiene contraseñas, el có
 
 10. `supabase-bloqueos.sql`: funciones de admin `bloqueos()` y `desbloquear()`.
 11. `supabase-amigos-arreglo.sql`: las solicitudes enviadas a un nombre que aún no existía llegan a esa persona en cuanto se registra con ese nombre.
+12. `supabase-libre.sql`: columna `actividad_libre` y opción 6 en `entradas`.
 
 Todos se pueden volver a ejecutar sin romper nada. El 8 y el 9 vuelven a definir funciones de los anteriores, así que, si se repite alguno de los anteriores, hay que repetir también el 8 y el 9 después, en ese orden.
 

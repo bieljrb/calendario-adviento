@@ -180,8 +180,9 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
     <button class="x" id="close" type="button" aria-label="Cerrar">×</button>
     <h2 id="dTitle"></h2>
     <p class="when" id="dWhen"></p>
-    <p class="lead">Elige una de estas cinco. Sin prisa y sin culpa.</p>
+    <p class="lead">Elige una, o haz algo a tu manera. Sin prisa y sin culpa.</p>
     <ul class="opts" id="opts"></ul>
+    <div id="ownBox" hidden><label class="nl" for="own">¿Qué vas a hacer?</label><textarea id="own" maxlength="200" placeholder="Tu propia actividad para hoy"></textarea></div>
     <label class="nl" for="note">¿Cómo ha ido? (opcional, para que lo compartas)</label>
     <textarea id="note" placeholder="Una frase, una sensación, una foto que hiciste…"></textarea>
     <div class="photo" id="photoRow">
@@ -327,7 +328,7 @@ const DECOS = ["wreath","none","holly","bow","star","none","bell","wreath","none
 function renderGrid(){
   $("grid").innerHTML = ORDER.map(d => {
     const s = state[d] || {}, open = isOpen(d), opened = open && s.seen;
-    const chosen = s.pick != null ? PLAN[d][s.pick] : null;
+    const chosen = s.pick != null;
     const inner = s.done ? STAR + '<div class="st">¡Hecho!</div>' : chosen ? GIFT + '<div class="st">Elegido</div>' : GIFT + '<div class="st">Ver planes</div>';
     const fam = others(d).length, pos = ORDER.indexOf(d);
     const col = (pos + Math.floor(pos / 6)) % 4, deco = d === 24 ? DECO.star : DECO[DECOS[(pos * 5) % DECOS.length]];
@@ -361,8 +362,10 @@ function openDay(d){
   s.seen = true; save();
   $("dTitle").textContent = "Día " + d;
   $("dWhen").textContent = fmtDate(d).replace(/^./, c => c.toUpperCase());
-  $("opts").innerHTML = PLAN[d].map((a, i) => `<li><button class="opt" type="button" data-i="${i}" aria-pressed="${s.pick === i}"><span class="check"></span><span class="txt">${esc(a.t)}</span></button></li>`).join("");
-  draft = { pick: s.pick, note: s.note || "", blob: null, url: null, removeFoto: false };
+  $("opts").innerHTML = PLAN[d].map((a, i) => `<li><button class="opt" type="button" data-i="${i}" aria-pressed="${s.pick === i}"><span class="check"></span><span class="txt">${esc(a.t)}</span></button></li>`).join("")
+    + `<li><button class="opt own" type="button" data-i="5" aria-pressed="${s.pick === 5}"><span class="check"></span><span class="txt">Hoy prefiero hacer algo a mi manera…</span></button></li>`;
+  draft = { pick: s.pick, own: s.own || "", note: s.note || "", blob: null, url: null, removeFoto: false };
+  $("own").value = draft.own;
   $("note").value = draft.note;
   updateCard(); renderFamily(); renderPhoto();
   $("veil").classList.add("show");
@@ -370,11 +373,12 @@ function openDay(d){
   setTimeout(() => $("opts").querySelector(".opt").focus(), 50);
 }
 let draft = null, saving = false;
-const dirty = () => { const s = state[cur]; return draft.pick !== s.pick || draft.note !== (s.note || "") || !!draft.blob || draft.removeFoto; };
+const dirty = () => { const s = state[cur]; return draft.pick !== s.pick || (draft.pick === 5 && draft.own.trim() !== (s.own || "")) || draft.note !== (s.note || "") || !!draft.blob || draft.removeFoto; };
 function updateCard(){
   const s = state[cur], ch = dirty();
   $("opts").querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.i === draft.pick)));
-  $("doneBtn").disabled = saving || draft.pick == null || (s.done && !ch);
+  $("ownBox").hidden = draft.pick !== 5;
+  $("doneBtn").disabled = saving || draft.pick == null || (draft.pick === 5 && !draft.own.trim()) || (s.done && !ch);
   $("doneBtn").textContent = saving ? "Guardando…" : !s.done ? "Guardar" : ch ? "Guardar cambios" : "Guardado ✓";
 }
 function closeDay(){
@@ -403,8 +407,10 @@ $("grid").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key ===
 $("opts").addEventListener("click", e => {
   const b = e.target.closest(".opt"); if (!b) return;
   draft.pick = +b.dataset.i; updateCard();
+  if (draft.pick === 5) $("own").focus();
 });
 $("note").addEventListener("input", e => { draft.note = e.target.value; updateCard(); });
+$("own").addEventListener("input", e => { draft.own = e.target.value; updateCard(); });
 $("doneBtn").addEventListener("click", async () => {
   const d = cur, s = state[d], first = !s.done;
   saving = true; updateCard();
@@ -418,7 +424,7 @@ $("doneBtn").addEventListener("click", async () => {
       if (foto) sb.storage.from("fotos").remove([foto]);
       foto = path;
     } else if (draft.removeFoto && foto && sb) { sb.storage.from("fotos").remove([foto]); foto = undefined; }
-    Object.assign(s, { pick: draft.pick, note: draft.note, done: true, foto });
+    Object.assign(s, { pick: draft.pick, own: draft.pick === 5 ? draft.own.trim() : undefined, note: draft.note, done: true, foto });
     save();
     if (sb && member) { const ok = await push(d); if (!ok) throw new Error("no se ha podido guardar en la nube"); }
     if (draft.url) URL.revokeObjectURL(draft.url);
@@ -444,13 +450,13 @@ let friends = [], friendsIn = 0;
 const social = () => !!(member && me && (me.admin || me.grupo || friends.some(f => f.tipo === "amigo")));
 const urls = {};
 function others(d){ return social() ? entries.filter(e => e.dia === d && e.user_id !== me.id) : []; }
-const actText = e => e.actividad != null && PLAN[e.dia] && PLAN[e.dia][e.actividad] ? PLAN[e.dia][e.actividad].t : "";
+const actText = e => e.actividad === 5 ? (typeof e.actividad_libre === "string" && e.actividad_libre ? e.actividad_libre : "Algo a su manera") : e.actividad != null && PLAN[e.dia] && PLAN[e.dia][e.actividad] ? PLAN[e.dia][e.actividad].t : "";
 const timers = {};
 async function push(d){
   if (!sb || !member) return false;
   {
     const s = state[d] || {};
-    const row = { user_id: me.id, nombre: me.nombre, dia: d, actividad: s.pick ?? null, hecho: !!s.done, mensaje: s.note || null, foto: s.foto || null, updated_at: new Date().toISOString() };
+    const row = { user_id: me.id, nombre: me.nombre, dia: d, actividad: s.pick ?? null, actividad_libre: s.pick === 5 ? (s.own || null) : null, hecho: !!s.done, mensaje: s.note || null, foto: s.foto || null, updated_at: new Date().toISOString() };
     const { data, error } = await sb.from("entradas").upsert(row, { onConflict: "user_id,dia" }).select().single();
     if (error) { console.warn(error); return false; }
     entries = entries.filter(e => !(e.user_id === me.id && e.dia === d)); entries.unshift(data); renderFeed();
@@ -521,7 +527,7 @@ async function setSession(s){
     const { data: rows } = await sb.from("entradas").select("*").order("updated_at", { ascending: false });
     entries = rows || [];
     const mine = new Set();
-    entries.filter(e => e.user_id === me.id).forEach(e => { mine.add(e.dia); state[e.dia] = { seen: true, pick: e.actividad ?? undefined, done: e.hecho, note: e.mensaje || "", foto: e.foto || undefined }; });
+    entries.filter(e => e.user_id === me.id).forEach(e => { mine.add(e.dia); state[e.dia] = { seen: true, pick: e.actividad ?? undefined, own: e.actividad_libre || undefined, done: e.hecho, note: e.mensaje || "", foto: e.foto || undefined }; });
     Object.keys(state).forEach(k => { const d = +k, s2 = state[d]; if (!mine.has(d) && s2 && s2.pick != null && isOpen(d) && !PREVIEW) push(d); });
     save();
   }
