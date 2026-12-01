@@ -101,6 +101,7 @@ textarea{width:100%;margin-top:10px;font:16px/1.4 "Lora",serif;padding:10px 12px
 textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
 #note{min-height:120px;resize:none;overflow:hidden}
 #own{resize:none;overflow:hidden}
+#buzText{min-height:110px}
 label.nl{display:block;margin-top:14px;font-weight:700;color:#6d5d4b;font-size:14px}
 .account{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:center;align-items:center;margin:14px 0 0;font-weight:600;color:var(--muted)}
 .account b{color:var(--snow)}
@@ -171,6 +172,27 @@ label.nl{display:block;margin-top:14px;font-weight:700;color:#6d5d4b;font-size:1
 .prev .opts{margin-bottom:8px}
 .opt .tag{flex:none;font-size:12px;font-weight:700;color:#4a5a78;background:var(--paper2);border-radius:999px;padding:2px 8px;white-space:nowrap}
 .err{color:#8a1f12;font-weight:700;margin:0;min-height:1.4em}
+.menuBtn{position:relative;gap:8px}
+.badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#c0392b;color:#fff;font-size:13px;font-weight:800;line-height:1}
+.mlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.mitem{all:unset;box-sizing:border-box;width:100%;min-height:52px;padding:10px 16px;border-radius:14px;background:#fffbf2;box-shadow:inset 0 0 0 2px var(--paper2);display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:700;color:var(--ink)}
+.mitem:hover,.mitem:focus-visible{box-shadow:inset 0 0 0 2px var(--amber)}
+.mitem .ic{width:28px;text-align:center;font-size:20px}
+.mitem .badge{margin-left:auto}
+.mitem small{display:block;font-weight:400;color:#4a5a78;font-size:13px}
+.mlist hr{border:0;border-top:1px solid var(--paper2);margin:4px 0}
+.mitem.out{background:transparent;box-shadow:none;color:#8a1f12}
+.buz{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.buz li{background:#fffbf2;border:2px solid var(--paper2);border-radius:14px;padding:12px 14px}
+.buz .bh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:#4a5a78}
+.tag{font-weight:800;padding:3px 9px;border-radius:999px;background:#efe4cc;color:#5a4a2a}
+.tag.bug{background:#f6d5cf;color:#7a1d10}.tag.mejora{background:#d8e6f6;color:#1c3560}
+.tag.nuevo{background:#ffcf6b;color:#3a2306}.tag.aceptado{background:#d8e6f6;color:#1c3560}.tag.hecho{background:#2f7a4f;color:#fff}.tag.descartado{background:#ddd;color:#555}
+.buz .bt{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.buz .br{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--amber);background:#f7eedb;border-radius:0 8px 8px 0;white-space:pre-wrap;font-size:15px}
+.buz .badm{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.buz .badm .sel{flex:1 1 140px}.buz .badm textarea{margin-top:0;min-height:44px}.buz .badm .btn{flex:1 1 120px;min-height:44px}
+.seg{display:flex;gap:8px}.seg label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 2px var(--paper2);font-weight:700;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}.seg label:has(input:checked){box-shadow:inset 0 0 0 3px var(--amber);background:#fff6e3}
 .small{font-size:14px;color:#4a5a78;margin:6px 0 0}
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
 footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
@@ -323,6 +345,31 @@ footer button{all:unset;cursor:pointer;text-decoration:underline;padding:6px}
     <h3 style="font:400 22px 'DM Serif Display',Georgia,serif;margin:18px 0 8px">Bloqueos</h3>
     <p class="lead">Tras 5 intentos fallidos en una hora, el acceso por nombre (o el código de invitación) se bloquea una hora. Aquí ves los fallos de la última hora y puedes desbloquear.</p>
     <div id="blList"></div>
+  </div>
+</div>
+<div class="veil" id="menuVeil" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="card">
+    <button class="x" id="mClose" type="button" aria-label="Cerrar">×</button>
+    <h2 id="mTitle">Menú</h2>
+    <ul class="mlist" id="menuList"></ul>
+  </div>
+</div>
+<div class="veil" id="buzVeil" role="dialog" aria-modal="true" aria-labelledby="zTitle">
+  <div class="card">
+    <button class="x" id="zClose" type="button" aria-label="Cerrar">×</button>
+    <h2 id="zTitle">Bugs y mejoras</h2>
+    <p class="lead">¿Algo no funciona o se te ocurre cómo mejorar el calendario? Cuéntalo aquí. Lo leemos de vez en cuando y, si encaja, lo aplicamos.</p>
+    <form class="login" id="buzForm">
+      <div class="seg" role="radiogroup" aria-label="Tipo">
+        <label><input type="radio" name="buzTipo" value="bug" checked>🐞 Algo falla</label>
+        <label><input type="radio" name="buzTipo" value="mejora">💡 Una idea</label>
+      </div>
+      <textarea id="buzText" maxlength="2000" placeholder="Qué ha pasado o qué te gustaría. Si es un fallo, di qué estabas haciendo y en qué móvil u ordenador."></textarea>
+      <p class="err" id="buzErr" role="alert"></p>
+      <div class="actions" style="margin-top:0"><button class="btn primary" type="submit" id="buzSend">Enviar</button></div>
+    </form>
+    <h3 style="font:400 22px 'DM Serif Display',Georgia,serif;margin:16px 0 0" id="buzListTitle">Lo que has enviado</h3>
+    <ul class="buz" id="buzList"></ul>
   </div>
 </div>
 <div class="veil" id="pwVeil" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
@@ -522,7 +569,7 @@ $("doneBtn").addEventListener("click", async () => {
 });
 $("close").addEventListener("click", closeDay);
 $("veil").addEventListener("click", e => { if (e.target === $("veil")) closeDay(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("loginVeil").classList.contains("show")) closeLogin(); else if ($("propVeil").classList.contains("show")) closeProp(); else if ($("revVeil").classList.contains("show")) closeRev(); else if ($("amVeil").classList.contains("show")) closeAm(); else if ($("blVeil").classList.contains("show")) closeBl(); else if ($("pwVeil").classList.contains("show")) $("pwVeil").classList.remove("show"); else if (cur) closeDay(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if ($("menuVeil").classList.contains("show")) closeMenu(); else if ($("buzVeil").classList.contains("show")) closeBuz(); else if ($("loginVeil").classList.contains("show")) closeLogin(); else if ($("propVeil").classList.contains("show")) closeProp(); else if ($("revVeil").classList.contains("show")) closeRev(); else if ($("amVeil").classList.contains("show")) closeAm(); else if ($("blVeil").classList.contains("show")) closeBl(); else if ($("pwVeil").classList.contains("show")) $("pwVeil").classList.remove("show"); else if (cur) closeDay(); } });
 
 $("reset").addEventListener("click", () => {
   const b = $("reset");
@@ -640,7 +687,7 @@ function renderAccount(){
   if (!sb) { a.innerHTML = ""; return; }
   if (!me) a.innerHTML = `<span>¿Tienes invitación?</span><button class="pill" type="button" id="loginBtn">Entrar</button>`;
   else if (!member) a.innerHTML = `<span class="warn">Te falta el código de invitación.</span><button class="pill" type="button" id="joinBtn">Poner el código</button><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
-  else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill" type="button" id="amBtn">Amigos${friendsIn ? ` (${friendsIn})` : ""}</button><button class="pill" type="button" id="propBtn">Proponer actividad</button>${me.admin ? `<button class="pill ghost" type="button" id="blBtn">Cuentas${blocked ? ` (${blocked} bloqueo${blocked === 1 ? "" : "s"})` : ""}</button>` : ""}${me.admin ? `<button class="pill ghost" type="button" id="revBtn">Revisar propuestas${pend ? ` (${pend})` : ""}</button>` : ""}<button class="pill ghost" type="button" id="pwBtn">Cambiar contraseña</button><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
+  else { const n = menuCount(); a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill menuBtn" type="button" id="menuBtn" aria-haspopup="dialog">☰ Menú${n ? ` <span class="badge" aria-label="${n} avisos">${n}</span>` : ""}</button>`; if ($("menuVeil").classList.contains("show")) drawMenu(); }
   $("hint").textContent = member && me.admin ? "Cada puerta se abre a partir de su día. Como organizador, ves lo que guarda todo el mundo; cada persona ve lo suyo y lo de sus amigos." : member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos son privados: solo los ves tú, tus amigos y quien organiza el calendario." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
 }
 function renderAll(){ renderAccount(); renderGrid(); renderFeed(); if (cur != null) { renderFamily(); renderPhoto(); } }
@@ -653,7 +700,7 @@ async function setSession(s){
   if (member) sb.rpc("he_entrado").then(() => {}, () => {});
   me = { id: s.user.id, nombre: data ? data.nombre : s.user.email, admin: !!(data && data.admin), grupo: data && data.grupo || null };
   if (member) {
-    await loadProps(); if (me.admin) { loadPend(); loadBl(); } await loadFriends();
+    await loadProps(); if (me.admin) { loadPend(); loadBl(); loadBuz(); } await loadFriends();
     const { data: rows } = await sb.from("entradas").select("*").order("updated_at", { ascending: false });
     entries = rows || [];
     const mine = new Set();
@@ -697,6 +744,64 @@ async function loadProps(){
   (data || []).forEach(r => { if (PLAN[r.dia] && r.hueco >= 0 && r.hueco < 5 && typeof r.texto === "string") PLAN[r.dia][r.hueco] = { t: r.texto, m: r.minutos, tier: r.hueco, prop: true }; });
 }
 const todayNum = () => today.getFullYear() === YEAR && today.getMonth() === 11 ? today.getDate() : (today < openDate(1) ? 0 : 25);
+function menuCount(){ return (friendsIn || 0) + (me && me.admin ? pend + blocked + buzNew : 0); }
+function mItem(id, ic, label, n, sub, cls){ return `<li><button class="mitem${cls ? " " + cls : ""}" type="button" id="${id}"><span class="ic" aria-hidden="true">${ic}</span><span>${label}${sub ? `<small>${sub}</small>` : ""}</span>${n ? `<span class="badge">${n}</span>` : ""}</button></li>`; }
+function drawMenu(){
+  if (!me) return;
+  $("menuList").innerHTML = mItem("amBtn", "👥", "Amigos", friendsIn, friendsIn ? "Tienes solicitudes" : "Conecta con alguien para veros")
+    + mItem("propBtn", "✨", "Proponer una actividad", 0, "Para un día que aún no se ha abierto")
+    + mItem("buzBtn", "🐞", "Bugs y mejoras", me.admin ? buzNew : 0, me.admin ? "Lo que ha enviado la gente" : "Cuéntanos qué falla o qué mejorarías")
+    + (me.admin ? "<hr>" + mItem("revBtn", "📋", "Revisar propuestas", pend) + mItem("blBtn", "🔑", "Cuentas", blocked, "Personas, contraseñas y bloqueos") : "")
+    + "<hr>" + mItem("pwBtn", "🔒", "Cambiar contraseña") + mItem("logoutBtn", "↩", "Salir", 0, "", "out");
+}
+function openMenu(){ drawMenu(); $("menuVeil").classList.add("show"); setTimeout(() => { const b = $("menuList").querySelector("button"); if (b) b.focus(); }, 50); }
+function closeMenu(){ $("menuVeil").classList.remove("show"); }
+$("mClose").addEventListener("click", closeMenu);
+$("menuVeil").addEventListener("click", e => { if (e.target === $("menuVeil")) closeMenu(); });
+
+let buzNew = 0, buzList = [];
+const EST = { nuevo: "Nuevo", aceptado: "Aceptado", hecho: "Hecho", descartado: "Descartado" };
+async function loadBuz(){
+  if (!sb || !member) return;
+  const { data, error } = await sb.from("sugerencias").select("*").order("creada", { ascending: false }).limit(200);
+  if (error) { console.warn(error); buzList = []; if ($("buzVeil").classList.contains("show")) $("buzList").innerHTML = `<li><p class="bt">No se ha podido cargar. ${me.admin ? "¿Has ejecutado supabase-sugerencias.sql?" : ""}</p></li>`; return; }
+  buzList = data || [];
+  buzNew = me.admin ? buzList.filter(x => x.estado === "nuevo").length : 0;
+  renderAccount();
+  if ($("buzVeil").classList.contains("show")) drawBuz();
+}
+function drawBuz(){
+  $("buzListTitle").textContent = me.admin ? "Todo lo enviado" : "Lo que has enviado";
+  $("buzList").innerHTML = buzList.length ? buzList.map(x => `<li><div class="bh"><span class="tag ${x.tipo === "bug" ? "bug" : "mejora"}">${x.tipo === "bug" ? "🐞 Fallo" : "💡 Idea"}</span><span class="tag ${esc(x.estado)}">${esc(EST[x.estado] || x.estado)}</span><span>${me.admin ? `<b>${esc(x.nombre || "Alguien")}</b> · ` : ""}${esc(fmtWhen(x.creada))}</span></div><p class="bt">${esc(x.texto)}</p>`
+    + (x.respuesta && !me.admin ? `<p class="br"><b>Respuesta:</b> ${esc(x.respuesta)}</p>` : "")
+    + (me.admin ? `<div class="badm"><select class="sel" data-est="${+x.id}" aria-label="Estado">${Object.keys(EST).map(k => `<option value="${k}"${k === x.estado ? " selected" : ""}>${EST[k]}</option>`).join("")}</select><textarea data-resp="${+x.id}" maxlength="1000" placeholder="Respuesta (la verá quien lo envió)">${esc(x.respuesta || "")}</textarea><button class="btn ghost" type="button" data-save="${+x.id}">Guardar</button></div>` : "")
+    + `</li>`).join("") : `<li><p class="bt">${me.admin ? "Todavía no ha llegado nada." : "Aún no has enviado nada."}</p></li>`;
+}
+function openBuz(){ $("buzErr").textContent = ""; drawBuz(); $("buzVeil").classList.add("show"); setTimeout(() => $("buzText").focus(), 50); loadBuz(); }
+function closeBuz(){ $("buzVeil").classList.remove("show"); }
+$("zClose").addEventListener("click", closeBuz);
+$("buzVeil").addEventListener("click", async e => {
+  if (e.target === $("buzVeil")) return closeBuz();
+  const b = e.target.closest("button[data-save]"); if (!b) return;
+  const sid = +b.dataset.save;
+  b.disabled = true;
+  const { error } = await sb.rpc("revisar_sugerencia", { sid, nuevo_estado: $("buzList").querySelector(`[data-est="${sid}"]`).value, resp: $("buzList").querySelector(`[data-resp="${sid}"]`).value });
+  b.disabled = false;
+  if (error) { toast("No se ha podido guardar: " + error.message); return; }
+  toast("Guardado"); loadBuz();
+});
+$("buzForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const txt = $("buzText").value.trim(), t = (document.querySelector('input[name="buzTipo"]:checked') || {}).value || "bug";
+  if (txt.length < 3) { $("buzErr").textContent = "Escribe un poco más."; return; }
+  $("buzSend").disabled = true; $("buzErr").textContent = "Un momento…";
+  const { error } = await sb.rpc("enviar_sugerencia", { t, txt });
+  $("buzSend").disabled = false;
+  if (error) { $("buzErr").textContent = /function|schema cache/i.test(error.message) ? "El buzón aún no está activado. Avisa a quien organiza." : error.message; return; }
+  $("buzErr").textContent = ""; $("buzText").value = "";
+  toast("¡Gracias! Lo leeremos pronto."); loadBuz();
+});
+
 function openProp(){
   const t = todayNum();
   let opts = '<option value="">Cualquier día, que sea sorpresa</option>';
@@ -925,16 +1030,23 @@ $("loginForm").addEventListener("submit", e => { e.preventDefault(); doAuth(); }
 $("lUp").addEventListener("click", () => { $("lErr").textContent = ""; setMode("up"); $("lEmail").focus(); });
 $("lClose").addEventListener("click", closeLogin);
 $("loginVeil").addEventListener("click", e => { if (e.target === $("loginVeil")) closeLogin(); });
-$("account").addEventListener("click", async e => {
-  if (e.target.id === "loginBtn") openLogin();
-  if (e.target.id === "joinBtn") openLogin("join");
-  if (e.target.id === "propBtn") openProp();
-  if (e.target.id === "amBtn") openAm();
-  if (e.target.id === "blBtn") openBl();
-  if (e.target.id === "pwBtn") { $("pw1").value = $("pw2").value = ""; $("pwErr").textContent = ""; $("pwVeil").classList.add("show"); setTimeout(() => $("pw1").focus(), 50); }
-  if (e.target.id === "revBtn") openRev();
-  if (e.target.id === "logoutBtn") { await sb.auth.signOut(); toast("Has salido."); }
-});
+async function menuAction(e){
+  const t = e.target.closest("button[id]"); if (!t) return;
+  const id = t.id;
+  if (t.closest("#menuList")) closeMenu();
+  if (id === "menuBtn") openMenu();
+  if (id === "buzBtn") openBuz();
+  if (id === "loginBtn") openLogin();
+  if (id === "joinBtn") openLogin("join");
+  if (id === "propBtn") openProp();
+  if (id === "amBtn") openAm();
+  if (id === "blBtn") openBl();
+  if (id === "pwBtn") { $("pw1").value = $("pw2").value = ""; $("pwErr").textContent = ""; $("pwVeil").classList.add("show"); setTimeout(() => $("pw1").focus(), 50); }
+  if (id === "revBtn") openRev();
+  if (id === "logoutBtn") { await sb.auth.signOut(); toast("Has salido."); }
+}
+$("account").addEventListener("click", menuAction);
+$("menuList").addEventListener("click", menuAction);
 if (CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase) {
   try {
     sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);

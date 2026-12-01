@@ -29,6 +29,7 @@ Con Supabase cada persona invitada tiene su cuenta, ve lo que eligen los demás 
 14. `supabase-horas.sql`: hora de registro, última visita y última actividad en `miembros`.
 15. `supabase-clave.sql`: el admin pone contraseñas provisionales a quien las olvide.
 16. `supabase-personas.sql`: el admin ve en la web quién se ha unido.
+17. `supabase-sugerencias.sql`: buzón de bugs y mejoras (menú → «Bugs y mejoras»). El admin lo ve todo, cambia el estado y contesta.
 17. Rellena `config.js` con la Project URL y la anon public key (Project Settings → API).
 
 Los datos no están en este repositorio: solo las personas que entraron con el código (tabla `miembros`) pueden leerlos; el código vive en una tabla privada de Supabase, no aquí, y las fotos están en un bucket privado con enlaces que caducan en una hora.
