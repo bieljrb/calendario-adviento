@@ -11,7 +11,7 @@ Estado a 1 de diciembre de 2026. Este documento no contiene contraseñas, el có
 **Con cuenta** (hace falta el código de invitación):
 - Elegir una o varias actividades del día (hasta 8), la sexta opción «a mi manera» con texto propio (hasta 200 caracteres) y actividades de días anteriores ya abiertos («Elegir de un día anterior», marca las que ya hiciste). Nota y foto, todo con un solo botón «Guardar».
 - Lo guardado se sincroniza entre dispositivos.
-- Cada persona solo ve lo suyo y lo de sus amigos. El organizador (admin) ve lo de todos.
+- Cada persona ve lo suyo, lo de sus amigos y lo del organizador. El organizador (admin) ve lo de todos. Cualquier miembro marcado como `publico` en `miembros` es visible para todos (por defecto, solo el admin).
 - «Amigos»: se envía una solicitud por el nombre con el que entra la otra persona; si la acepta, las dos ven las entradas y fotos de la otra. Se puede quitar en cualquier momento. Enviar una solicitud a un nombre que no existe responde igual, así que no sirve para averiguar quién está dentro. Máximo 20 solicitudes sin responder y 30 al día por persona. (La columna `grupo` de `miembros` sigue funcionando si algún día se quiere usar.)
 - «Proponer actividad»: texto, día opcional y tiempo aproximado. Queda pendiente hasta que el admin la aprueba. Entra en un día que aún no se haya abierto y sustituye a la actividad de duración parecida. Nadie más sabe quién la propuso.
 - El admin tiene un botón «Revisar propuestas» con Aprobar o Rechazar.
@@ -54,6 +54,7 @@ Estado a 1 de diciembre de 2026. Este documento no contiene contraseñas, el có
 11. `supabase-amigos-arreglo.sql`: las solicitudes enviadas a un nombre que aún no existía llegan a esa persona en cuanto se registra con ese nombre.
 12. `supabase-libre.sql`: columna `actividad_libre` y opción 6 en `entradas`.
 13. `supabase-varias.sql`: columna `elegidas` (lista de {día de origen, actividad}) con migración de lo guardado, validación en el servidor, y reserva fija del día 11 (actividad larga) frente a propuestas.
+14. `supabase-publico.sql`: columna `publico` en `miembros` (el admin la tiene marcada) y `puede_ver()` la incluye.
 
 Todos se pueden volver a ejecutar sin romper nada. El 8 y el 9 vuelven a definir funciones de los anteriores, así que, si se repite alguno de los anteriores, hay que repetir también el 8 y el 9 después, en ese orden.
 
@@ -62,7 +63,7 @@ Todos se pueden volver a ejecutar sin romper nada. El 8 y el 9 vuelven a definir
 | Tabla | Contenido | Quién lee | Quién escribe |
 |---|---|---|---|
 | `miembros` | correo, nombre, user_id, admin, grupo | cada uno su fila | solo mediante `unirse()` |
-| `entradas` | día, actividad, hecho, mensaje, foto | uno mismo, sus amigos aceptados y el admin | cada uno lo suyo, solo días ya abiertos |
+| `entradas` | día, actividades, hecho, mensaje, foto | uno mismo, sus amigos aceptados, el admin, y todos si el autor es `publico` | cada uno lo suyo, solo días ya abiertos |
 | `propuestas` | texto, día, hueco, minutos, aprobada | quien la hizo y el admin (las aprobadas se leen sin autor mediante función) | solo mediante `proponer()` y `revisar_propuesta()` |
 | `ajustes` | código de invitación | nadie desde la web | solo desde el panel de Supabase |
 | `conexiones` | solicitudes y amistades | nadie directamente; cada uno ve las suyas mediante `mis_amigos()` | solo mediante las funciones de amigos |
