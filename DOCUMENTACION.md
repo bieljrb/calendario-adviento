@@ -54,7 +54,7 @@ Estado a 1 de diciembre de 2026. Este documento no contiene contraseñas, el có
 11. `supabase-amigos-arreglo.sql`: las solicitudes enviadas a un nombre que aún no existía llegan a esa persona en cuanto se registra con ese nombre.
 12. `supabase-libre.sql`: columna `actividad_libre` y opción 6 en `entradas`.
 13. `supabase-varias.sql`: columna `elegidas` (lista de {día de origen, actividad}) con migración de lo guardado, validación en el servidor, y reserva fija del día 11 (actividad larga) frente a propuestas.
-14. `supabase-horas.sql`: columnas `registrado` y `ultima_entrada` (hora de España) en `miembros`, rellenadas solas.
+14. `supabase-horas.sql`: columnas `registrado`, `ultima_visita` (abrió la web con sesión) y `ultima_actividad` (guardó algo) en `miembros`, en hora de España y rellenadas solas.
 
 Todos se pueden volver a ejecutar sin romper nada. El 8 y el 9 vuelven a definir funciones de los anteriores, así que, si se repite alguno de los anteriores, hay que repetir también el 8 y el 9 después, en ese orden.
 
@@ -62,7 +62,7 @@ Todos se pueden volver a ejecutar sin romper nada. El 8 y el 9 vuelven a definir
 
 | Tabla | Contenido | Quién lee | Quién escribe |
 |---|---|---|---|
-| `miembros` | correo, nombre, user_id, admin, grupo, registrado, ultima_entrada | cada uno su fila | solo mediante `unirse()` |
+| `miembros` | correo, nombre, user_id, admin, grupo, registrado, ultima_visita, ultima_actividad | cada uno su fila | solo mediante `unirse()` |
 | `entradas` | día, actividad, hecho, mensaje, foto | uno mismo, sus amigos aceptados y el admin | cada uno lo suyo, solo días ya abiertos |
 | `propuestas` | texto, día, hueco, minutos, aprobada | quien la hizo y el admin (las aprobadas se leen sin autor mediante función) | solo mediante `proponer()` y `revisar_propuesta()` |
 | `ajustes` | código de invitación | nadie desde la web | solo desde el panel de Supabase |

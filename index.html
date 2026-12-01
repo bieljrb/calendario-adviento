@@ -556,6 +556,7 @@ async function setSession(s){
   let { data, error } = await sb.from("miembros").select("nombre, admin, grupo").maybeSingle();
   if (error) ({ data } = await sb.from("miembros").select("nombre").maybeSingle());
   member = !!data;
+  if (member) sb.rpc("he_entrado").then(() => {}, () => {});
   me = { id: s.user.id, nombre: data ? data.nombre : s.user.email, admin: !!(data && data.admin), grupo: data && data.grupo || null };
   if (member) {
     await loadProps(); if (me.admin) { loadPend(); loadBl(); } await loadFriends();
