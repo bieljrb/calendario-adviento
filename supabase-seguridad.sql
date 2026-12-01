@@ -15,13 +15,13 @@ create index if not exists intentos_busqueda on public.intentos (tipo, clave, en
 alter table public.intentos enable row level security;
 revoke all on public.intentos from anon, authenticated;
 
--- Entrar con nombre: máximo 5 fallos por nombre cada hora (y 200 en total)
+-- Entrar con nombre: máximo 10 fallos por nombre cada hora (y 200 en total)
 create or replace function public.correo_para_entrar(nombre text, clave text) returns text
 language plpgsql security definer set search_path = public, extensions as $$
 declare r record; n text := lower(btrim(correo_para_entrar.nombre));
 begin
   delete from public.intentos where en < now() - interval '1 day';
-  if (select count(*) from public.intentos where tipo = 'entrar' and intentos.clave = n and en > now() - interval '1 hour') >= 5
+  if (select count(*) from public.intentos where tipo = 'entrar' and intentos.clave = n and en > now() - interval '1 hour') >= 10
      or (select count(*) from public.intentos where tipo = 'entrar' and en > now() - interval '1 hour') >= 200 then
     raise exception 'Demasiados intentos. Espera una hora o pide a quien organiza que te desbloquee';
   end if;
@@ -36,7 +36,7 @@ begin
   return null;
 end $$;
 
--- Unirse con el código: máximo 5 fallos por cuenta y 30 en total cada hora
+-- Unirse con el código: máximo 10 fallos por cuenta y 30 en total cada hora
 create or replace function public.unirse(codigo text, nombre text) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare
@@ -46,7 +46,7 @@ declare
 begin
   if auth.uid() is null or correo is null then return false; end if;
   if limpio = '' then raise exception 'Falta el nombre'; end if;
-  if (select count(*) from public.intentos where tipo = 'codigo' and clave = auth.uid()::text and en > now() - interval '1 hour') >= 5
+  if (select count(*) from public.intentos where tipo = 'codigo' and clave = auth.uid()::text and en > now() - interval '1 hour') >= 10
      or (select count(*) from public.intentos where tipo = 'codigo' and en > now() - interval '1 hour') >= 30 then
     raise exception 'Demasiados intentos. Espera una hora o pide a quien organiza que te desbloquee';
   end if;

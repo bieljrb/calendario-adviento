@@ -17,10 +17,10 @@ language sql stable security definer set search_path = public as $$
          case when u.tipo = 'entrar' then u.clave
               else coalesce((select m.nombre from public.miembros m where m.user_id::text = u.clave),
                             (select au.email from auth.users au where au.id::text = u.clave), 'cuenta sin nombre') end,
-         u.total::int, u.total >= 5,
-         case when u.total >= 5 then u.en + interval '1 hour' end
+         u.total::int, u.total >= 10,
+         case when u.total >= 10 then u.en + interval '1 hour' end
   from ult u
-  where u.n = least(u.total, 5)
+  where u.n = least(u.total, 10)
   order by u.total desc;
 $$;
 
