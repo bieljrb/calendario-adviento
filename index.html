@@ -474,7 +474,7 @@ $("reset").addEventListener("click", () => {
 const CFG = window.ADVIENTO_CONFIG || {};
 let sb = null, me = null, member = false, entries = [];
 let friends = [], friendsIn = 0;
-const social = () => !!(member && me && (me.admin || me.grupo || friends.some(f => f.tipo === "amigo") || entries.some(e => e.user_id !== me.id)));
+const social = () => !!(member && me && (me.admin || me.grupo || friends.some(f => f.tipo === "amigo")));
 const urls = {};
 function others(d){ return social() ? entries.filter(e => e.dia === d && e.user_id !== me.id) : []; }
 function pickTexts(e){
@@ -515,16 +515,16 @@ async function renderFamily(){
   if (!social() || cur == null) { box.hidden = true; return; }
   const d = cur, list = others(d);
   box.hidden = false;
-  box.innerHTML = `<h3>Los demás, este día</h3>` + (list.length ? `<ul>${list.map(e => postHTML(e)).join("")}</ul>` : `<p class="empty">Todavía nadie más ha guardado nada este día.</p>`);
+  box.innerHTML = `<h3>${me.admin ? "Los demás" : "Tus amigos"}, este día</h3>` + (list.length ? `<ul>${list.map(e => postHTML(e)).join("")}</ul>` : `<p class="empty">Todavía nadie más ha guardado nada este día.</p>`);
   await signUrls(list.map(e => e.foto));
-  if (cur === d && list.some(e => e.foto)) box.innerHTML = `<h3>Los demás, este día</h3><ul>${list.map(e => postHTML(e)).join("")}</ul>`;
+  if (cur === d && list.some(e => e.foto)) box.innerHTML = `<h3>${me.admin ? "Los demás" : "Tus amigos"}, este día</h3><ul>${list.map(e => postHTML(e)).join("")}</ul>`;
 }
 async function renderFeed(){
   const f = $("feed");
   if (!social()) { f.hidden = true; return; }
   const list = entries.filter(e => e.user_id !== me.id && (e.hecho || e.mensaje || e.foto)).slice(0, 12);
   f.hidden = false;
-  $("feedTitle").textContent = "Lo que van haciendo los demás";
+  $("feedTitle").textContent = me.admin ? "Lo que van haciendo los demás" : "Lo que van haciendo tus amigos";
   const draw = () => $("feedList").innerHTML = list.length ? list.map(e => postHTML(e, true)).join("") : `<li class="post"><p>Aquí aparecerá lo que vayan guardando los demás.</p></li>`;
   draw(); await signUrls(list.map(e => e.foto)); draw();
 }
@@ -547,7 +547,7 @@ function renderAccount(){
   if (!me) a.innerHTML = `<span>¿Tienes invitación?</span><button class="pill" type="button" id="loginBtn">Entrar</button>`;
   else if (!member) a.innerHTML = `<span class="warn">Te falta el código de invitación.</span><button class="pill" type="button" id="joinBtn">Poner el código</button><button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
   else a.innerHTML = `<span>Hola, <b>${esc(me.nombre)}</b></span><button class="pill" type="button" id="amBtn">Amigos${friendsIn ? ` (${friendsIn})` : ""}</button><button class="pill" type="button" id="propBtn">Proponer actividad</button>${me.admin ? `<button class="pill ghost" type="button" id="blBtn">Bloqueos${blocked ? ` (${blocked})` : ""}</button>` : ""}${me.admin ? `<button class="pill ghost" type="button" id="revBtn">Revisar propuestas${pend ? ` (${pend})` : ""}</button>` : ""}<button class="pill ghost" type="button" id="logoutBtn">Salir</button>`;
-  $("hint").textContent = member && me.admin ? "Cada puerta se abre a partir de su día. Como organizador, ves lo que guarda todo el mundo; cada persona ve lo suyo y lo de sus amigos." : member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos son privados: solo los ves tú, tus amigos y quien organiza el calendario. Lo de quien organiza lo veis todos." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
+  $("hint").textContent = member && me.admin ? "Cada puerta se abre a partir de su día. Como organizador, ves lo que guarda todo el mundo; cada persona ve lo suyo y lo de sus amigos." : member ? "Cada puerta se abre a partir de su día. Lo que elijas, tus mensajes y tus fotos son privados: solo los ves tú, tus amigos y quien organiza el calendario." : "Cada puerta se abre a partir de su día. Lo que elijas se guarda en este dispositivo.";
 }
 function renderAll(){ renderAccount(); renderGrid(); renderFeed(); if (cur != null) { renderFamily(); renderPhoto(); } }
 async function setSession(s){
