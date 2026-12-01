@@ -116,7 +116,7 @@ label.nl{display:block;margin-top:14px;font-weight:700;color:#6d5d4b;font-size:1
 .post{background:rgba(28,53,96,.7);box-shadow:inset 0 0 0 1px var(--win2);border-radius:14px;padding:12px 14px}
 .post .who{font-weight:700}.post .who span{font-weight:400;color:var(--muted)}
 .post p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.post img{display:block;max-width:100%;max-height:360px;border-radius:10px;margin-top:8px}
+.post img{display:block;width:auto;height:auto;max-width:min(100%,240px);max-height:180px;border-radius:10px;margin-top:8px}
 .feedSub{text-align:center;color:var(--muted);margin:-4px auto 18px;max-width:32em;font-size:15px}
 .fday{margin:0 0 22px}
 .fday h3{display:flex;align-items:center;gap:10px;font:400 20px/1.2 "DM Serif Display",Georgia,serif;color:var(--gold);margin:0 0 10px}
@@ -136,9 +136,9 @@ label.nl{display:block;margin-top:14px;font-weight:700;color:#6d5d4b;font-size:1
 .facts li{padding-left:22px;position:relative}
 .facts li::before{content:"★";position:absolute;left:2px;color:var(--amber)}
 .fnote{margin:10px 0 0;padding:8px 12px;border-left:3px solid var(--amber);background:#f7eedb;border-radius:0 10px 10px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-style:italic}
-.fphoto{display:block;padding:0;border:0;background:none;margin-top:10px;cursor:zoom-in;width:100%}
-.fphoto img{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:12px}
-.fphoto.big{cursor:zoom-out}.fphoto.big img{max-height:none;object-fit:contain}
+.fphoto{display:block;padding:0;border:0;background:none;margin-top:10px;cursor:zoom-in;max-width:100%}
+.fphoto img{display:block;width:auto;height:auto;max-width:min(100%,240px);max-height:180px;border-radius:12px}
+.fphoto.big{cursor:zoom-out}.fphoto.big img{max-width:100%;max-height:80vh}
 .fedit{margin-top:10px;font:600 14px/1 "Lora",serif;padding:8px 14px;border-radius:999px;border:0;background:var(--ink);color:var(--snow);cursor:pointer}
 .fempty{text-align:center;color:var(--muted)}
 .family{margin-top:20px;padding-top:16px;border-top:2px dashed var(--paper2)}
