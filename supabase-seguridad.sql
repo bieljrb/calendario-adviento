@@ -74,6 +74,7 @@ end $$;
 create or replace function public.pon_nombre() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  if auth.uid() is null then return new; end if;
   new.user_id := auth.uid();
   new.nombre := coalesce((select m.nombre from public.miembros m where m.user_id = auth.uid()), new.nombre);
   if new.foto is not null and split_part(new.foto, '/', 1) <> auth.uid()::text then new.foto := null; end if;

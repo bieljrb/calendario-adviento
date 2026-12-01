@@ -4,8 +4,8 @@
 window.ACTIVIDADES = [
   // Nivel 1 · unos 5 minutos
   [
-    {t:"Llama a alguien y dile que le quieres.", m:5},
     {t:"Envía un audio a alguien contándole lo mejor de tu día.", m:5},
+    {t:"Llama a alguien y dile que le quieres.", m:5},
     {t:"Prepárate una bebida caliente y tómatela sin mirar ninguna pantalla.", m:10},
     {t:"Hazle un cumplido sincero a alguien con quien te cruces hoy.", m:5},
     {t:"Escribe tres cosas por las que hoy te sientes agradecido.", m:5},
@@ -31,13 +31,13 @@ window.ACTIVIDADES = [
   ],
   // Nivel 2 · de 10 a 15 minutos
   [
-    {t:"Sal a la calle y nota cómo te da el sol en la cara.", m:15},
+    {t:"Dibuja un garabato navideño: un árbol, un reno o un muñeco de nieve.", m:15},
     {t:"Haz una llamada corta a alguien solo para saludar.", m:15},
     {t:"Escribe a mano una postal para alguien que esté lejos.", m:15},
     {t:"Ordena un cajón o una estantería y deja que respire.", m:15},
     {t:"Medita o respira tranquilamente un rato.", m:10},
     {t:"Prepara un chocolate caliente casero, con cacao de verdad.", m:15},
-    {t:"Dibuja un garabato navideño: un árbol, un reno o un muñeco de nieve.", m:15},
+    {t:"Sal a la calle y nota cómo te da el sol en la cara.", m:15},
     {t:"Escribe una lista de diez cosas pequeñas que te hacen feliz.", m:10},
     {t:"Lee un capítulo de un libro o un par de poemas.", m:15},
     {t:"Haz una pequeña sesión de yoga o de estiramientos.", m:15},
@@ -58,7 +58,7 @@ window.ACTIVIDADES = [
   ],
   // Nivel 3 · de 20 a 30 minutos
   [
-    {t:"Sal a pasear con tu mascota y hazle una foto en la que salga preciosa.", m:30},
+    {t:"Sal a pasear sin el móvil y fíjate en tres detalles nuevos de tu barrio.", m:30},
     {t:"Decora un rincón de casa con algo navideño.", m:30},
     {t:"Colorea un mandala o un dibujo sin pensar en nada más.", m:20},
     {t:"Escribe un cuento o un poema navideño cortito.", m:30},
@@ -67,7 +67,7 @@ window.ACTIVIDADES = [
     {t:"Crea una lista de música navideña y compártela con alguien.", m:20},
     {t:"Regálate un rato de no hacer nada: sofá, manta y mirar el techo.", m:20},
     {t:"Monta una sesión de baile en casa con tres canciones a todo volumen.", m:20},
-    {t:"Sal a pasear sin el móvil y fíjate en tres detalles nuevos de tu barrio.", m:30},
+    {t:"Sal a pasear con tu mascota y hazle una foto en la que salga preciosa.", m:30},
     {t:"Haz algo amable por un vecino o por un desconocido, sin esperar nada a cambio.", m:20},
     {t:"Haz una manualidad navideña sencilla con lo que tengas por casa.", m:30},
     {t:"Haz un crucigrama, un sudoku o un puzzle pequeño.", m:20},
@@ -85,13 +85,13 @@ window.ACTIVIDADES = [
   ],
   // Nivel 4 · de 45 a 60 minutos
   [
-    {t:"Haz un dibujo de algo que te guste.", m:45},
+    {t:"Escribe una carta a mano y envíala por correo.", m:45},
     {t:"Cocina algo que no hayas preparado nunca.", m:60},
     {t:"Hornea galletas navideñas y regala alguna.", m:60},
     {t:"Haz una excursión corta a un parque o a un mirador cercano.", m:60},
     {t:"Visita un mercadillo navideño.", m:60},
     {t:"Queda con alguien para merendar y charlar sin prisas.", m:45},
-    {t:"Escribe una carta a mano y envíala por correo.", m:45},
+    {t:"Haz un dibujo de algo que te guste.", m:45},
     {t:"Haz una clase completa de yoga o pilates en casa.", m:45},
     {t:"Empieza un puzzle con un buen café al lado.", m:60},
     {t:"Prepara una cena especial con velas, aunque sea un martes cualquiera.", m:60},
@@ -112,7 +112,7 @@ window.ACTIVIDADES = [
   ],
   // Nivel 5 · más de una hora
   [
-    {t:"Mira una película que te traiga buenos recuerdos.", m:120},
+    {t:"Escribe una lista de cosas buenas que te han pasado este año.", m:90},
     {t:"Haz un maratón de películas navideñas con manta y palomitas.", m:180},
     {t:"Haz una ruta de senderismo por la naturaleza.", m:180},
     {t:"Visita un museo o una exposición.", m:90},
@@ -124,7 +124,7 @@ window.ACTIVIDADES = [
     {t:"Haz una excursión a pie o en bici a un sitio donde no hayas estado nunca.", m:120},
     {t:"Monta el árbol o el belén con calma y buena música.", m:90},
     {t:"Ve a un concierto, al teatro o a un espectáculo navideño.", m:120},
-    {t:"Pasa una mañana entera sin pantallas: libro, paseo y cocina.", m:180},
+    {t:"Pasa 4 horas sin pantallas: libro, paseo y cocina.", m:180},
     {t:"Aprende algo nuevo con un tutorial: punto, origami, guitarra…", m:90},
     {t:"Haz un pícnic de invierno bien abrigado.", m:90},
     {t:"Madruga para ver amanecer en un sitio bonito.", m:90},
@@ -132,9 +132,9 @@ window.ACTIVIDADES = [
     {t:"Visita a alguien al que hace tiempo que no ves.", m:180},
     {t:"Regálate un día de descanso total: baño, siesta y tu música favorita.", m:120},
     {t:"Pinta un cuadro sin prisa, aunque no sepas pintar.", m:120},
-    {t:"Ve a patinar sobre hielo o prueba algo divertido que no hagas nunca.", m:120},
-    {t:"Escribe una lista de cosas buenas que te han pasado este año.", m:90},
     {t:"Prepara turrón o dulces caseros para regalar.", m:120},
+    {t:"Mira una película que te traiga buenos recuerdos.", m:120},
+    {t:"Ve a patinar sobre hielo o prueba algo divertido que no hagas nunca.", m:120},
     {t:"Pasa la tarde jugando a un juego de mesa con alguien.", m:120}
   ]
 ];
