@@ -406,14 +406,19 @@ let state = {};
 try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { state = {}; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
 
-// Reparto fijo e igual para toda la familia: cada día una actividad de cada nivel.
+// Reparto fijo e igual para todos: cada día una actividad de cada nivel.
+// Día 1 = índice 0 de cada nivel; día 2 y las favoritas de Biel van fijadas; el patinaje (nivel 5, 22) el día 11.
 function rng(seed){ return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+const DIA2 = [22, 13, 9, 11, 6];
+const FAVORITAS = [[1,4,7,9,11,12,14,19,23], [2,7,10,15], [3,5,14,18,19,20,21,22,23], [23], [3,4,5,12,13,15,17]];
 const PLAN = {};
 ACTIVIDADES.forEach((tier, ti) => {
-  const rest = tier.slice(1).map((a, i) => i + 1);
   const r = rng(2026 + ti * 97);
-  for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
-  const seq = [0, ...rest];
+  const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const fav = FAVORITAS[ti].filter(i => i < tier.length && i !== 0 && i !== DIA2[ti]);
+  const rest = tier.map((a, i) => i).filter(i => i !== 0 && i !== DIA2[ti] && !fav.includes(i));
+  let seq = [0, DIA2[ti], ...mix(fav), ...mix(rest)];
+  if (ti === 4) { seq = seq.filter(i => i !== 22); seq.splice(10, 0, 22); }
   for (let d = 1; d <= 24; d++) { (PLAN[d] = PLAN[d] || []).push({ ...tier[seq[d - 1]], tier: ti }); }
 });
 
